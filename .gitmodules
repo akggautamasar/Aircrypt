@@ -1,0 +1,3 @@
+[submodule "vendor/VeraCrypt"]
+	path = vendor/VeraCrypt
+	url = https://github.com/veracrypt/VeraCrypt.git

@@ -1,0 +1,40 @@
+# AirCrypt
+
+**Plug in. Unlock. Access. Anywhere.**  
+Made with ❤️ by Air.
+
+AirCrypt is an experimental offline-first encrypted USB archive and native disk-encryption project. It has two deliberately distinct storage modes.
+
+## Browser mode (preview 0.1)
+
+1. Download `index.html` from this repository and rename it `Open-AirCrypt.html` if desired.
+2. Open the trusted HTML copy in a modern browser. No network or installation is required if local-file Web Crypto is supported.
+3. Choose a long unique password, optionally select a keyfile, confirm the password and create a vault.
+4. Import files or folders and choose **Save encrypted copy**. Save the resulting .aircrypt file on the USB drive.
+5. Keep the HTML and encrypted file on the USB. On another trusted computer, open the HTML, select the vault, enter its credentials and unlock.
+6. Save changes under a new name, reopen and verify the new vault before deleting/replacing an older copy. Keep an independent backup.
+
+Features implemented: password/keyfile credentials, encrypted names and folder structure, authenticated AES-256-GCM chunks, add/import/delete/rename, folder navigation, search, image/audio/video/text previews (PDF support depends on browser), plaintext export, encrypted copy backup, verification, credential rotation for new copies, inactivity lock. Desktop Chromium browsers with File System Access API can stream new output directly to user-chosen files. Other browsers use a bounded 256 MiB download fallback. Preview cap: 64 MiB. There is no background service or automatic USB detection.
+
+## Native mode (VeraCrypt)
+
+VeraCrypt is referenced as a pinned Git submodule under `vendor/VeraCrypt` for native disk mounting and future desktop integration. Clone recursively to fetch the upstream code:
+```sh
+git clone --recurse-submodules https://github.com/akggautamasar/Aircrypt.git
+```
+
+`native/windows.ps1` is a basic optional launcher for an installed, trusted VeraCrypt executable. `native/linux.sh` is the corresponding Linux/macOS GUI launcher. Native mode supports VeraCrypt's existing volume format and driver, not .aircrypt files. Refer to upstream instructions and its License.txt before building, modifying or distributing the upstream software. No upstream binaries are bundled here.
+
+**The two formats are not interchangeable.** Browser-based .aircrypt archives are not operating-system mountable drives, and browsers do not currently open VeraCrypt .hc volumes. Implementing browser-compatible VeraCrypt sector decryption and filesystem parsing or a native filesystem adapter for .aircrypt is separate work.
+
+## Security status
+
+This is a working-intent development preview, not audited production software. Use disposable test data only. The browser uses standard Web Crypto AES-GCM and PBKDF2-HMAC-SHA256 (600,000 iterations), not the VeraCrypt crypto engine. Argon2id is planned. Encryption prevents unauthorized reading, not deletion, formatting, rollback, malicious host software or modified unlocking pages. Plaintext exports, previews, OS caches and browser memory can leave traces. JavaScript cannot guarantee memory zeroization. Locking discards unsaved changes. Never trust the USB's HTML blindly on an unfamiliar system.
+
+## Development
+
+`node tests/crypto-test.cjs` runs core tests with Node 22+; the browser also includes a self-test. GitHub Actions is configured to run the Node tests. Browser/USB integration tests and independent cryptographic review are outstanding.
+
+Roadmap: verified release packaging, automated browser tests, direct USB update workflow with recovery, USB disconnect detection where feasible, Argon2id and format migration, native .aircrypt filesystem adapter, existing VeraCrypt volume import/export, signed desktop builds, Android support and independent security review.
+
+See [format specification](docs/format.md), [security policy](SECURITY.md) and [VeraCrypt](https://github.com/veracrypt/VeraCrypt).
