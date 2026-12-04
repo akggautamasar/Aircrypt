@@ -19,7 +19,7 @@ vm.runInContext(core,ctx);
       let rejected=false;try{await readVault(v,wrong)}catch{rejected=true}check(rejected);
     }
     let truncated=false;try{await readVault(v.slice(0,-1),k)}catch{truncated=true}check(truncated);
-    check(!validPath('../bad')&&!validPath('x/../bad')&&!validPath('/absolute'));
+    const fixedParts=[];await writeVault([{path:'a',dir:false,size:3,blob:new Blob(['abc'])}],k,null,async b=>fixedParts.push(b),2*CHUNK);const fixed=new Blob(fixedParts);check(fixed.size===2*CHUNK);const fv=await readVault(fixed,k);check(fv.capacity===2*CHUNK);await verifyStored(fv);const bad=new Uint8Array(await fixed.slice(-1).arrayBuffer());bad[0]^=1;const fvBad=await readVault(new Blob([fixed.slice(0,-1),bad]),k);let paddingRejected=false;try{await verifyStored(fvBad)}catch{paddingRejected=true}check(paddingRejected);check([...paddingRecords(CHUNK+17)].reduce((a,b)=>a+b,0)===CHUNK+17);check(!validPath('../bad')&&!validPath('x/../bad')&&!validPath('/absolute'));
     return true;
   })()`,ctx);
   assert.equal(result,true);console.log('PASS: keyfile, empty file, truncation and path checks');

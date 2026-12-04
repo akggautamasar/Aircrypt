@@ -5,7 +5,7 @@ Made with ❤️ by Air.
 
 AirCrypt is an experimental offline-first encrypted USB archive and native disk-encryption project. It has two deliberately distinct storage modes.
 
-## Browser mode (preview 0.1)
+## Browser mode (preview 0.2)
 
 1. Download `index.html` from this repository and rename it `Open-AirCrypt.html` if desired.
 2. Open the trusted HTML copy in a modern browser. No network or installation is required if local-file Web Crypto is supported.
@@ -14,14 +14,14 @@ AirCrypt is an experimental offline-first encrypted USB archive and native disk-
 5. Keep the HTML and encrypted file on the USB. On another trusted computer, open the HTML, select the vault, enter its credentials and unlock.
 6. Save changes under a new name, reopen and verify the new vault before deleting/replacing an older copy. Keep an independent backup.
 
-Features implemented: password/keyfile credentials, encrypted names and folder structure, authenticated AES-256-GCM chunks, add/import/delete/rename, folder navigation, search, image/audio/video/text previews (PDF support depends on browser), plaintext export, encrypted copy backup, verification, credential rotation for new copies, inactivity lock. Desktop Chromium browsers with File System Access API can stream new output directly to user-chosen files. Other browsers use a bounded 256 MiB download fallback. Preview cap: 64 MiB. There is no background service or automatic USB detection.
+Features implemented: password/keyfile credentials, encrypted names and folder structure, authenticated AES-256-GCM chunks, add/import/delete/rename, folder navigation, search, image/audio/video/text previews (PDF support depends on browser), plaintext export, encrypted copy backup, verification, credential rotation for new copies, inactivity lock. Desktop Chromium browsers with File System Access API can stream new output directly to user-chosen files. Other browsers use a bounded 256 MiB download fallback. Preview cap: 64 MiB. Choose dynamic size or a fixed capacity (1–64 GiB via custom MiB), including a 3 GiB preset. Fixed archives reserve their full selected file length with authenticated padding. Direct saves are reopened and verified, and then become the current working copy; downloads require manual verification. A best-effort availability check locks the vault if a directly saved handle becomes unreadable or changes; this is not universal USB unplug detection. Fixed-size updates require room for a second full copy. FAT32 has a 4 GiB minus one byte maximum file size.
 
 ## Native AirCrypt CLI (preview)
 
 With Node.js 22+ installed, open the very same browser-created .aircrypt vault from Windows, Linux or macOS. No npm dependencies. Passwords are entered through a masked interactive terminal, not command-line arguments.
 
 ```sh
-node native/cli.cjs create ./my-files private.aircrypt
+node native/cli.cjs create ./my-files private.aircrypt --capacity-mib 3072
 node native/cli.cjs list private.aircrypt
 node native/cli.cjs verify private.aircrypt
 node native/cli.cjs export private.aircrypt folder/file.pdf new-file.pdf --allow-plaintext
@@ -46,7 +46,7 @@ This is a working-intent development preview, not audited production software. U
 
 ## Development
 
-`node tests/crypto-test.cjs` runs core tests with Node 22+; the browser also includes a self-test. GitHub Actions is configured to run the Node tests. Browser/USB integration tests and independent cryptographic review are outstanding.
+`node tests/crypto-test.cjs` runs core tests with Node 22+; the browser also includes a self-test. GitHub Actions is configured to run the Node tests. A real local-file Chromium integration test is included; actual removable-media tests and independent cryptographic review remain outstanding.
 
 Roadmap: verified release packaging, automated browser tests, direct USB update workflow with recovery, USB disconnect detection where feasible, Argon2id and format migration, native .aircrypt filesystem adapter, existing VeraCrypt volume import/export, signed desktop builds, Android support and independent security review.
 

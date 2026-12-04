@@ -12,10 +12,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   const pass='browser integration password';
   await page.goto(url);
   await page.locator('#password').fill(pass);await page.locator('#confirmPassword').fill(pass);
-  await page.locator('#create').click();await status('New vault');
+  await page.locator('#capacity').selectOption('custom');await page.locator('#customCapacity').fill('2');await page.locator('#create').click();await status('New vault');
   await page.locator('#files').setInputFiles({name:'test.txt',mimeType:'text/plain',buffer:Buffer.from('AirCrypt offline integration')});
   await page.locator('#list').getByText('test.txt',{exact:false}).waitFor();
-  const download=page.waitForEvent('download');await page.locator('#save').click();const d=await download;const vault=path.join(dir,'test.aircrypt');await d.saveAs(vault);await status('Encrypted copy prepared');
+  const download=page.waitForEvent('download');await page.locator('#save').click();const d=await download;const vault=path.join(dir,'test.aircrypt');await d.saveAs(vault);assert.equal(fs.statSync(vault).size,2*1024*1024);await status('Encrypted copy prepared');
   await page.locator('#lock').click();await page.locator('#gate').waitFor();
   await page.locator('#source').setInputFiles(vault);await page.locator('#password').fill('wrong password');
   await page.locator('#open').click();await status('Authentication failed');

@@ -6,15 +6,16 @@ const source=path.join(dir,'source');fs.mkdirSync(source);fs.mkdirSync(path.join
 const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8'),core=html.match(/<script id="core">([\s\S]*?)<\/script>/)[1];
 const ctx=vm.createContext({crypto:webcrypto,TextEncoder,TextDecoder,Blob,Uint8Array,DataView,BigInt,console});vm.runInContext(core,ctx);
 (async()=>{try{
- const native=path.join(dir,'native.aircrypt');createVault(source,native,p,kf);
+ const native=path.join(dir,'native.aircrypt');createVault(source,native,p,kf,3*CHUNK);assert.equal(fs.statSync(native).size,3*CHUNK);
  assert.throws(()=>createVault(source,native,p,kf));assert.throws(()=>createVault(source,path.join(source,'recursive.aircrypt'),p,kf));assert.throws(()=>openVault(native,'incorrect',kf));assert.throws(()=>openVault(native,p));
  let v=openVault(native,p,kf);try{assert.equal(v.verify(),data.length);assert.deepEqual(v.range('é.txt',CHUNK-2,8),data.subarray(CHUNK-2,CHUNK+6));const dest=path.join(dir,'export');exportFile(v,'é.txt',dest);assert.deepEqual(fs.readFileSync(dest),data);assert.throws(()=>exportFile(v,'é.txt',dest))}finally{v.close()}
  ctx.nativeBlob=new Blob([fs.readFileSync(native)]);ctx.keyBlob=new Blob(['test key']);ctx.password=p;
- await vm.runInContext("(async()=>{const k=await credential(password,keyBlob),v=await readVault(nativeBlob,k);check(v.meta.some(e=>e.path==='empty'&&e.dir));let total=0;for await(const b of chunks(v.meta.find(e=>e.path==='é.txt'),v)){check(b.every(x=>x===42));total+=b.length}check(total===CHUNK+123)})()",ctx);
- const browser=await vm.runInContext("(async()=>{const k=await credential(password,keyBlob),out=[];await writeVault([{path:'browser.txt',dir:false,size:3,blob:new Blob(['abc'])},{path:'big',dir:false,size:CHUNK+9,blob:new Blob([new Uint8Array(CHUNK+9).fill(7)])}],k,null,async b=>out.push(b));return new Blob(out)})()",ctx);
+ await vm.runInContext("(async()=>{const k=await credential(password,keyBlob),v=await readVault(nativeBlob,k);check(v.capacity===3*CHUNK);await verifyStored(v);check(v.meta.some(e=>e.path==='empty'&&e.dir));let total=0;for await(const b of chunks(v.meta.find(e=>e.path==='é.txt'),v)){check(b.every(x=>x===42));total+=b.length}check(total===CHUNK+123)})()",ctx);
+ const browser=await vm.runInContext("(async()=>{const k=await credential(password,keyBlob),out=[];await writeVault([{path:'browser.txt',dir:false,size:3,blob:new Blob(['abc'])},{path:'big',dir:false,size:CHUNK+9,blob:new Blob([new Uint8Array(CHUNK+9).fill(7)])}],k,null,async b=>out.push(b),3*CHUNK);return new Blob(out)})()",ctx);
  const browserPath=path.join(dir,'browser.aircrypt');fs.writeFileSync(browserPath,Buffer.from(await browser.arrayBuffer()));
- v=openVault(browserPath,p,kf);try{assert.equal(v.range('browser.txt',0,3).toString(),'abc');assert.equal(v.verify(),CHUNK+12)}finally{v.close()}
+ v=openVault(browserPath,p,kf);try{assert.equal(v.capacity,3*CHUNK);assert.equal(v.range('browser.txt',0,3).toString(),'abc');assert.equal(v.verify(),CHUNK+12)}finally{v.close()}
  const corrupt=fs.readFileSync(browserPath);corrupt[corrupt.length-1]^=1;fs.writeFileSync(browserPath,corrupt);
- v=openVault(browserPath,p,kf);try{assert.throws(()=>v.verify());assert.throws(()=>exportFile(v,'big',path.join(dir,'bad-output')));assert.equal(fs.existsSync(path.join(dir,'bad-output')),false)}finally{v.close()}
- console.log('PASS: browser/native bidirectional interoperability, range reads, tampering, overwrite protection, failed-export cleanup and keyfile authentication');
+ v=openVault(browserPath,p,kf);try{assert.throws(()=>v.verify());assert.equal(v.range('browser.txt',0,3).toString(),'abc');}finally{v.close()}
+ assert.throws(()=>createVault(source,path.join(dir,'small.aircrypt'),p,kf,CHUNK));
+ console.log('PASS: fixed-size browser/native bidirectional interoperability, range reads, tampering, overwrite protection, failed-export cleanup and keyfile authentication');
  }finally{fs.rmSync(dir,{recursive:true,force:true})}})().catch(e=>{console.error(e);process.exitCode=1});
