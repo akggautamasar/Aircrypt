@@ -1,0 +1,17 @@
+#!/usr/bin/env node
+'use strict';
+const {openVault,createVault,exportFile}=require('./aircrypt.cjs');
+const readline=require('node:readline'),{Writable}=require('node:stream');
+const usage='Usage:\n  node native/cli.cjs create SOURCE_DIRECTORY OUTPUT.aircrypt [--keyfile FILE]\n  node native/cli.cjs list VAULT [--keyfile FILE]\n  node native/cli.cjs verify VAULT [--keyfile FILE]\n  node native/cli.cjs export VAULT ARCHIVE_PATH NEW_OUTPUT --allow-plaintext [--keyfile FILE]';
+async function secret(label){if(!process.stdin.isTTY||!process.stderr.isTTY)throw Error('Interactive terminal required for hidden password entry');
+  process.stderr.write(label);const silent=new Writable({write(c,e,cb){cb()}});silent.isTTY=true;silent.columns=80;
+  const r=readline.createInterface({input:process.stdin,output:silent,terminal:true});try{return await new Promise((resolve,reject)=>{r.on('SIGINT',()=>reject(Error('Cancelled')));r.on('close',()=>reject(Error('Input closed')));r.question('',resolve)})}finally{r.close();process.stderr.write('\n')}}
+async function main(){const args=process.argv.slice(2),cmd=args.shift();if(!cmd||cmd==='--help'){console.log(usage);return}let keyfile,allow=false,position=[];
+  while(args.length){const a=args.shift();if(a==='--keyfile'){if(!args.length||keyfile)throw Error('Specify one keyfile');keyfile=args.shift()}else if(a==='--allow-plaintext')allow=true;else if(a.startsWith('--'))throw Error('Unknown flag '+a);else position.push(a)}
+  const n={create:2,list:1,verify:1,export:3}[cmd];if(!n||position.length!==n)throw Error(usage);
+  if(cmd==='export'&&!allow)throw Error('Export writes plaintext to disk; pass --allow-plaintext to confirm');
+  const p=await secret('Vault password: ');
+  if(cmd==='create'){if(p!==await secret('Confirm password: '))throw Error('Passwords do not match');createVault(position[0],position[1],p,keyfile);console.log('Created new encrypted vault; reopen and verify it.');return}
+  const v=openVault(position[0],p,keyfile);try{if(cmd==='list'){for(const e of v.entries)console.log(JSON.stringify({path:e.path,directory:e.dir,size:e.size}))}else if(cmd==='verify')console.log('Authenticated '+v.verify()+' plaintext bytes across all file chunks.');else{exportFile(v,position[1],position[2]);console.log('Plaintext file exported to new path.')}}finally{v.close()}
+}
+main().catch(e=>{console.error('AirCrypt: '+e.message);process.exitCode=1});

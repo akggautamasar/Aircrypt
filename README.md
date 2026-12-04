@@ -16,16 +16,29 @@ AirCrypt is an experimental offline-first encrypted USB archive and native disk-
 
 Features implemented: password/keyfile credentials, encrypted names and folder structure, authenticated AES-256-GCM chunks, add/import/delete/rename, folder navigation, search, image/audio/video/text previews (PDF support depends on browser), plaintext export, encrypted copy backup, verification, credential rotation for new copies, inactivity lock. Desktop Chromium browsers with File System Access API can stream new output directly to user-chosen files. Other browsers use a bounded 256 MiB download fallback. Preview cap: 64 MiB. There is no background service or automatic USB detection.
 
-## Native mode (VeraCrypt)
+## Native AirCrypt CLI (preview)
+
+With Node.js 22+ installed, open the very same browser-created .aircrypt vault from Windows, Linux or macOS. No npm dependencies. Passwords are entered through a masked interactive terminal, not command-line arguments.
+
+```sh
+node native/cli.cjs create ./my-files private.aircrypt
+node native/cli.cjs list private.aircrypt
+node native/cli.cjs verify private.aircrypt
+node native/cli.cjs export private.aircrypt folder/file.pdf new-file.pdf --allow-plaintext
+```
+
+Add `--keyfile path/to/keyfile` when necessary. Create and export refuse existing output paths; keep the encrypted output outside the input directory. Export creates plaintext. Native CLI supports authenticated random-range reads internally, but it is not a filesystem driver. Browser/native interoperability is tested both ways in CI.
+
+## Native disk mode (VeraCrypt)
 
 VeraCrypt is referenced as a pinned Git submodule under `vendor/VeraCrypt` for native disk mounting and future desktop integration. Clone recursively to fetch the upstream code:
 ```sh
 git clone --recurse-submodules https://github.com/akggautamasar/Aircrypt.git
 ```
 
-`native/windows.ps1` is a basic optional launcher for an installed, trusted VeraCrypt executable. `native/linux.sh` is the corresponding Linux/macOS GUI launcher. Native mode supports VeraCrypt's existing volume format and driver, not .aircrypt files. Refer to upstream instructions and its License.txt before building, modifying or distributing the upstream software. No upstream binaries are bundled here.
+`native/windows.ps1` is a basic optional launcher for an installed, trusted VeraCrypt executable. `native/linux.sh` is the corresponding Linux/macOS GUI launcher. The VeraCrypt launchers support VeraCrypt's existing volume format and driver, not .aircrypt files. Refer to upstream instructions and its License.txt before building, modifying or distributing the upstream software. No upstream binaries are bundled here.
 
-**The two formats are not interchangeable.** Browser-based .aircrypt archives are not operating-system mountable drives, and browsers do not currently open VeraCrypt .hc volumes. Implementing browser-compatible VeraCrypt sector decryption and filesystem parsing or a native filesystem adapter for .aircrypt is separate work.
+**The two formats are not interchangeable.** AirCrypt archives can be accessed through the browser or native AirCrypt CLI, but are not yet operating-system mountable drives, and browsers do not currently open VeraCrypt .hc volumes. Implementing browser-compatible VeraCrypt sector decryption and filesystem parsing or a native filesystem adapter for .aircrypt is separate work.
 
 ## Security status
 
