@@ -17,7 +17,7 @@ async function main(){const args=process.argv.slice(2),cmd=args.shift();if(!cmd|
   const p=await secret('Vault password: ');
   if(cmd==='create'){if(p!==await secret('Confirm password: '))throw Error('Passwords do not match');createVault(position[0],position[1],p,keyfile,capacity,kdf);console.log('Created new encrypted vault; reopen and verify it.');return}
   if(cmd==='resize'){resizeVault(position[0],position[1],p,keyfile,capacity,kdf);console.log('New vault created and fully verified. Original preserved.');return}
-  if(cmd==='migrate'){const original=openVault(position[0],p,keyfile);const size=original.capacity;original.close();resizeVault(position[0],position[1],p,keyfile,size,kdf);console.log('New vault created and fully verified with '+kdf+'. Original preserved.');return}
+  if(cmd==='migrate'){resizeVault(position[0],position[1],p,keyfile,undefined,kdf);console.log('New vault created and fully verified with '+kdf+'. Original preserved.');return}
   const v=openVault(position[0],p,keyfile);
   if(cmd==='serve'){
     let session;
