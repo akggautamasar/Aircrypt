@@ -64,4 +64,33 @@ function createVault(root,target,password,keyfile,capacity=0){
   }finally{key.fill(0);raw.fill(0)}
 }
 function exportFile(v,name,target){const e=v.entries.find(e=>e.path===name&&!e.dir);check(e,'File not found');exclusiveOutput(target,fd=>{for(let p=0;p<e.size;p+=CHUNK){const b=v.range(name,p,CHUNK);try{writeAll(fd,b)}finally{b.fill(0)}}})}
-module.exports={openVault,createVault,exportFile,CHUNK};
+// Rewrite directly from authenticated chunks, without a plaintext staging directory.
+function resizeVault(source,target,password,keyfile,capacity){
+  check(Number.isSafeInteger(capacity)&&capacity>=0&&capacity<=MAX_CAP&&(capacity===0||capacity>=CHUNK),'Invalid fixed capacity');
+  const v=openVault(source,password,keyfile);
+  try{
+    const meta=v.entries.map(({path,dir,size})=>({path,dir,size})),{total}=layout(meta);
+    const raw=Buffer.from(JSON.stringify(capacity?{capacity,entries:meta}:meta));
+    let key;
+    try{
+      check(raw.length<=MAX_META,'Manifest too large');
+      const padding=capacity?capacity-29-16-raw.length-total:0;
+      check(!capacity||padding===0||padding>=16,'Files do not fit in the fixed-size vault');
+      // Authenticate the source in full, including any old padding.
+      v.verify();
+      const h=Buffer.concat([capacity?MAGIC2:MAGIC,crypto.randomBytes(16),u32(raw.length+16)]);
+      key=keyFor(password,keyfile,h.subarray(9,25));
+      exclusiveOutput(target,fd=>{
+        writeAll(fd,h);writeAll(fd,seal(key,0,h,raw));let seq=1;
+        for(const e of meta)if(!e.dir)for(let p=0;p<e.size;p+=CHUNK){
+          const b=v.range(e.path,p,CHUNK);
+          try{writeAll(fd,seal(key,seq++,h,b))}finally{b.fill(0)}
+        }
+        for(const size of paddingRecords(padding))writeAll(fd,seal(key,seq++,h,Buffer.alloc(size-16)));
+      });
+    }finally{raw.fill(0);if(key)key.fill(0)}
+  }finally{v.close()}
+  const copy=openVault(target,password,keyfile);
+  try{check(copy.capacity===capacity,'Output capacity mismatch');copy.verify()}finally{copy.close()}
+}
+module.exports={openVault,createVault,exportFile,resizeVault,CHUNK};
