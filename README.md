@@ -26,12 +26,13 @@ With Node.js 22+ installed, open the very same browser-created .aircrypt vault f
 
 ```sh
 node native/cli.cjs create ./my-files private.aircrypt --capacity-mib 3072
+node native/cli.cjs resize private.aircrypt larger.aircrypt --capacity-mib 4096
 node native/cli.cjs list private.aircrypt
 node native/cli.cjs verify private.aircrypt
 node native/cli.cjs export private.aircrypt folder/file.pdf new-file.pdf --allow-plaintext
 ```
 
-Add `--keyfile path/to/keyfile` when necessary. Create and export refuse existing output paths; keep the encrypted output outside the input directory. Export creates plaintext. Native CLI supports authenticated random-range reads internally, but it is not a filesystem driver. Browser/native interoperability is tested both ways in CI.
+Native `resize` requires an explicit capacity in MiB (0 for dynamic). It authenticates the entire source and streams directly into a new encrypted file without staging plaintext, refuses existing output paths, then reopens and verifies the output. Keep the source until you have verified recovery. Add `--keyfile path/to/keyfile` when necessary. Create and export refuse existing output paths; keep the encrypted output outside the input directory. Export creates plaintext. Native CLI supports authenticated random-range reads internally, but it is not a filesystem driver. Browser/native interoperability is tested both ways in CI.
 
 ## Native disk mode (VeraCrypt)
 
