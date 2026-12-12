@@ -36,6 +36,12 @@ const {createVault,openVault,CHUNK}=require('../native/aircrypt.cjs'),{startDav,
   assert.deepEqual(fs.readFileSync(file),before);
   session.stop();await session.closed;assert.throws(()=>v.range('zero',0,1));session=null;v=null;
   v=openVault(file,password);session=await startDav(v,{idleMs:100});await session.closed;assert.throws(()=>v.range('zero',0,1));
-  console.log('PASS: local WebDAV authentication, read-only access, path handling, range reads, original preservation and inactivity lock');
+  session=null;v=null;
+  const changed=path.join(dir,'changed.aircrypt');fs.copyFileSync(file,changed);
+  v=openVault(changed,password);session=await startDav(v,{idleMs:10000});
+  fs.utimesSync(changed,new Date(),new Date(Date.now()-86400000));
+  let timer;try{await Promise.race([session.closed,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Source monitor did not close session')),4000)})])}finally{clearTimeout(timer)}
+  assert.throws(()=>v.range('zero',0,1),/Vault locked/);
+  console.log('PASS: local WebDAV authentication, read-only access, path handling, range reads, original preservation, source-change and inactivity lock');
  }finally{if(session)session.stop();if(v)v.close();fs.rmSync(dir,{recursive:true,force:true})}
 })().catch(e=>{console.error(e);process.exitCode=1});
