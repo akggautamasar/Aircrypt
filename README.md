@@ -5,7 +5,7 @@ Made with ❤️ by Air.
 
 AirCrypt is an experimental offline-first encrypted USB archive and native disk-encryption project. It has two deliberately distinct storage modes.
 
-## Browser mode (preview 0.2)
+## Browser mode (preview 0.3)
 
 1. Download `index.html` from this repository and rename it `Open-AirCrypt.html` if desired.
 2. Open the trusted HTML copy in a modern browser. No network or installation is required if local-file Web Crypto is supported.
@@ -16,18 +16,30 @@ AirCrypt is an experimental offline-first encrypted USB archive and native disk-
 
 Features implemented: password/keyfile credentials, encrypted names and folder structure, authenticated AES-256-GCM chunks, add/import/delete/rename, folder navigation, search, image/audio/video/text previews (PDF support depends on browser), plaintext export, encrypted copy backup, verification, credential rotation for new copies, inactivity lock. Desktop Chromium browsers with File System Access API can stream new output directly to user-chosen files. Other browsers use a bounded 256 MiB download fallback. Preview cap: 64 MiB. Choose dynamic size or a fixed capacity (1–64 GiB via custom MiB), including a 3 GiB preset. Fixed archives reserve their full selected file length with authenticated padding. Direct saves are reopened and verified, and then become the current working copy; downloads require manual verification. A best-effort availability check locks the vault if a directly saved handle becomes unreadable or changes; this is not universal USB unplug detection. Fixed-size updates require room for a second full copy. FAT32 has a 4 GiB minus one byte maximum file size.
 
+### Resize an existing vault
+
+Unlock a vault, click **Resize vault**, then enter the desired capacity in MiB (3072 for 3 GiB; 0 for dynamic). AirCrypt rejects sizes that cannot contain the current files and authentication overhead. Save to a new file and verify it before deleting the original. Resizing re-encrypts the archive rather than changing it in place; enough free space for a separate copy is required. Both AIRCRYPT1 and AIRCRYPT2 remain compatible with the native CLI. **Verify integrity** now authenticates the entire original archive even after files are removed from the working copy.
+
 ## Native AirCrypt CLI (preview)
 
 With Node.js 22+ installed, open the very same browser-created .aircrypt vault from Windows, Linux or macOS. No npm dependencies. Passwords are entered through a masked interactive terminal, not command-line arguments.
 
 ```sh
 node native/cli.cjs create ./my-files private.aircrypt --capacity-mib 3072
+node native/cli.cjs resize private.aircrypt larger.aircrypt --capacity-mib 4096
+node native/cli.cjs serve private.aircrypt
 node native/cli.cjs list private.aircrypt
 node native/cli.cjs verify private.aircrypt
 node native/cli.cjs export private.aircrypt folder/file.pdf new-file.pdf --allow-plaintext
 ```
 
-Add `--keyfile path/to/keyfile` when necessary. Create and export refuse existing output paths; keep the encrypted output outside the input directory. Export creates plaintext. Native CLI supports authenticated random-range reads internally, but it is not a filesystem driver. Browser/native interoperability is tested both ways in CI.
+Native `resize` requires an explicit capacity in MiB (0 for dynamic). It authenticates the entire source and streams directly into a new encrypted file without staging plaintext, refuses existing output paths, then reopens and verifies the output. Keep the source until you have verified recovery. Add `--keyfile path/to/keyfile` when necessary. Create and export refuse existing output paths; keep the encrypted output outside the input directory. Export creates plaintext. Native CLI supports authenticated random-range reads internally, but it is not a filesystem driver. Browser/native interoperability is tested both ways in CI.
+
+### Read-only local filesystem access (WebDAV preview)
+
+Run `node native/cli.cjs serve private.aircrypt` and enter the vault password. If required, supply `--keyfile FILE`. The command prints a loopback URL, username and random session-only password. Use these in a trusted WebDAV client on the same computer; clients capable of mounting WebDAV may expose the vault as a read-only network location. The adapter provides basic discovery (OPTIONS, PROPFIND depth 0/1), GET/HEAD and single byte ranges, decrypting requested chunks directly without a plaintext staging folder.
+
+The server binds only to IPv4 loopback, rejects nonmatching Host and browser cross-origin requests, requires authentication and refuses writes. Ctrl+C or five minutes without authenticated activity closes the server and drops the native vault key. Do not expose, proxy or forward this HTTP endpoint; Basic authentication is not encrypted in transit. Use a trusted host and do not save or share the session credentials. Clients and operating systems may cache plaintext. Some clients disallow Basic authentication over HTTP or require more WebDAV features; do not weaken OS security settings to force compatibility. This is a protocol adapter, not a kernel filesystem driver. Actual OS mount compatibility and removable-media behavior require manual validation.
 
 ## Native disk mode (VeraCrypt)
 
@@ -38,7 +50,7 @@ git clone --recurse-submodules https://github.com/akggautamasar/Aircrypt.git
 
 `native/windows.ps1` is a basic optional launcher for an installed, trusted VeraCrypt executable. `native/linux.sh` is the corresponding Linux/macOS GUI launcher. The VeraCrypt launchers support VeraCrypt's existing volume format and driver, not .aircrypt files. Refer to upstream instructions and its License.txt before building, modifying or distributing the upstream software. No upstream binaries are bundled here.
 
-**The two formats are not interchangeable.** AirCrypt archives can be accessed through the browser or native AirCrypt CLI, but are not yet operating-system mountable drives, and browsers do not currently open VeraCrypt .hc volumes. Implementing browser-compatible VeraCrypt sector decryption and filesystem parsing or a native filesystem adapter for .aircrypt is separate work.
+**The two formats are not interchangeable.** AirCrypt archives can be accessed through the browser, native AirCrypt CLI or experimental read-only WebDAV adapter, but are not yet native block-device drives, and browsers do not currently open VeraCrypt .hc volumes. Implementing browser-compatible VeraCrypt sector decryption and filesystem parsing or a native filesystem adapter for .aircrypt is separate work.
 
 ## Security status
 
@@ -46,8 +58,8 @@ This is a working-intent development preview, not audited production software. U
 
 ## Development
 
-`node tests/crypto-test.cjs` runs core tests with Node 22+; the browser also includes a self-test. GitHub Actions is configured to run the Node tests. A real local-file Chromium integration test is included; actual removable-media tests and independent cryptographic review remain outstanding.
+`node tests/crypto-test.cjs` runs core tests with Node 22+; the browser also includes a self-test. GitHub Actions is configured to run the Node tests, including `node tests/dav-test.cjs` for the local WebDAV protocol adapter. A real local-file Chromium integration test is included; actual removable-media tests and independent cryptographic review remain outstanding.
 
-Roadmap: verified release packaging, automated browser tests, direct USB update workflow with recovery, USB disconnect detection where feasible, Argon2id and format migration, native .aircrypt filesystem adapter, existing VeraCrypt volume import/export, signed desktop builds, Android support and independent security review.
+Roadmap: verified release packaging, automated browser tests, direct USB update workflow with recovery, USB disconnect detection where feasible, Argon2id and format migration, native .aircrypt filesystem driver, existing VeraCrypt volume import/export, signed desktop builds, Android support and independent security review.
 
 See [format specification](docs/format.md), [security policy](SECURITY.md) and [VeraCrypt](https://github.com/veracrypt/VeraCrypt).

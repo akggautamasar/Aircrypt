@@ -15,6 +15,7 @@ jobs:
           node-version: '22'
       - run: node tests/crypto-test.cjs
       - run: node tests/native-test.cjs
+      - run: node tests/dav-test.cjs
   browser:
     runs-on: ubuntu-24.04
     steps:

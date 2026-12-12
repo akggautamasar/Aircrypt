@@ -1,17 +1,35 @@
 #!/usr/bin/env node
 'use strict';
-const {openVault,createVault,exportFile}=require('./aircrypt.cjs');
+const {openVault,createVault,exportFile,resizeVault}=require('./aircrypt.cjs');
+const {startDav}=require('./dav.cjs');
 const readline=require('node:readline'),{Writable}=require('node:stream');
-const usage='Usage:\n  node native/cli.cjs create SOURCE_DIRECTORY OUTPUT.aircrypt [--keyfile FILE] [--capacity-mib N]\n  node native/cli.cjs list VAULT [--keyfile FILE]\n  node native/cli.cjs verify VAULT [--keyfile FILE]\n  node native/cli.cjs export VAULT ARCHIVE_PATH NEW_OUTPUT --allow-plaintext [--keyfile FILE]';
+const usage='Usage:\n  node native/cli.cjs create SOURCE_DIRECTORY OUTPUT.aircrypt [--keyfile FILE] [--capacity-mib N]\n  node native/cli.cjs resize SOURCE.aircrypt NEW_OUTPUT.aircrypt --capacity-mib N [--keyfile FILE]\n  node native/cli.cjs serve VAULT [--keyfile FILE]\n  node native/cli.cjs list VAULT [--keyfile FILE]\n  node native/cli.cjs verify VAULT [--keyfile FILE]\n  node native/cli.cjs export VAULT ARCHIVE_PATH NEW_OUTPUT --allow-plaintext [--keyfile FILE]';
 async function secret(label){if(!process.stdin.isTTY||!process.stderr.isTTY)throw Error('Interactive terminal required for hidden password entry');
   process.stderr.write(label);const silent=new Writable({write(c,e,cb){cb()}});silent.isTTY=true;silent.columns=80;
   const r=readline.createInterface({input:process.stdin,output:silent,terminal:true});try{return await new Promise((resolve,reject)=>{r.on('SIGINT',()=>reject(Error('Cancelled')));r.on('close',()=>reject(Error('Input closed')));r.question('',resolve)})}finally{r.close();process.stderr.write('\n')}}
-async function main(){const args=process.argv.slice(2),cmd=args.shift();if(!cmd||cmd==='--help'){console.log(usage);return}let keyfile,allow=false,position=[],capacity=0;
-  while(args.length){const a=args.shift();if(a==='--keyfile'){if(!args.length||keyfile)throw Error('Specify one keyfile');keyfile=args.shift()}else if(a==='--capacity-mib'){const n=Number(args.shift());if(cmd!=='create'||!Number.isInteger(n)||n<1||n>65536)throw Error('Capacity must be 1–65536 MiB for create');capacity=n*1024*1024}else if(a==='--allow-plaintext')allow=true;else if(a.startsWith('--'))throw Error('Unknown flag '+a);else position.push(a)}
-  const n={create:2,list:1,verify:1,export:3}[cmd];if(!n||position.length!==n)throw Error(usage);
+async function main(){const args=process.argv.slice(2),cmd=args.shift();if(!cmd||cmd==='--help'){console.log(usage);return}let keyfile,allow=false,position=[],capacity=0,capacitySet=false;
+  while(args.length){const a=args.shift();if(a==='--keyfile'){if(!args.length||keyfile)throw Error('Specify one keyfile');keyfile=args.shift()}else if(a==='--capacity-mib'){const n=Number(args.shift());if(!['create','resize'].includes(cmd)||capacitySet||!Number.isInteger(n)||n<0||n>65536)throw Error('Capacity must be 0–65536 MiB (0 is dynamic) for create or resize');capacity=n*1024*1024;capacitySet=true}else if(a==='--allow-plaintext')allow=true;else if(a.startsWith('--'))throw Error('Unknown flag '+a);else position.push(a)}
+  const n={create:2,resize:2,serve:1,list:1,verify:1,export:3}[cmd];if(!n||position.length!==n)throw Error(usage);
+  if(cmd==='resize'&&!capacitySet)throw Error('Resize requires --capacity-mib N (0 for dynamic)');
   if(cmd==='export'&&!allow)throw Error('Export writes plaintext to disk; pass --allow-plaintext to confirm');
   const p=await secret('Vault password: ');
   if(cmd==='create'){if(p!==await secret('Confirm password: '))throw Error('Passwords do not match');createVault(position[0],position[1],p,keyfile,capacity);console.log('Created new encrypted vault; reopen and verify it.');return}
-  const v=openVault(position[0],p,keyfile);try{if(cmd==='list'){for(const e of v.entries)console.log(JSON.stringify({path:e.path,directory:e.dir,size:e.size}))}else if(cmd==='verify')console.log('Authenticated '+v.verify()+' plaintext bytes across all file chunks.');else{exportFile(v,position[1],position[2]);console.log('Plaintext file exported to new path.')}}finally{v.close()}
+  if(cmd==='resize'){resizeVault(position[0],position[1],p,keyfile,capacity);console.log('New vault created and fully verified. Original preserved.');return}
+  const v=openVault(position[0],p,keyfile);
+  if(cmd==='serve'){
+    let session;
+    try{
+      session=await startDav(v);
+      console.log('Read-only local WebDAV preview. Connect using a compatible WebDAV client.');
+      console.log('URL: '+session.url+'\nUsername: '+session.username+'\nSession password: '+session.password);
+      console.log('Do not share these credentials. Ctrl+C locks; automatic lock after 5 minutes without authenticated activity.');
+      const stop=()=>session.stop();
+      process.once('SIGINT',stop);process.once('SIGTERM',stop);
+      try{await session.closed}finally{process.removeListener('SIGINT',stop);process.removeListener('SIGTERM',stop)}
+      console.log('Vault locked. Local session ended.');
+    }finally{if(session)session.stop();v.close()}
+    return
+  }
+  try{if(cmd==='list'){for(const e of v.entries)console.log(JSON.stringify({path:e.path,directory:e.dir,size:e.size}))}else if(cmd==='verify')console.log('Authenticated '+v.verify()+' plaintext bytes across all file chunks.');else{exportFile(v,position[1],position[2]);console.log('Plaintext file exported to new path.')}}finally{v.close()}
 }
 main().catch(e=>{console.error('AirCrypt: '+e.message);process.exitCode=1});
