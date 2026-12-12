@@ -17,6 +17,12 @@ jobs:
           node-version: '22'
       - run: npm test
         working-directory: app
+      - run: npm install --no-save --package-lock=false playwright@1.51.1
+        working-directory: app
+      - run: npx playwright install --with-deps chromium
+        working-directory: app
+      - run: node tests/ui.cjs
+        working-directory: app
   desktop:
     needs: frontend
     strategy:

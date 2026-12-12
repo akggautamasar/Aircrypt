@@ -33,3 +33,5 @@ CI builds preview artifacts; a successful build does not prove device compatibil
 
 ## Android CI troubleshooting
 The workflow explicitly provisions Android command-line tools with setup-android before invoking sdkmanager. The NDK path is checked before the build. The first preview build failed before compilation because sdkmanager was missing; a successful SDK setup alone does not confirm APK generation or device compatibility.
+
+The app UI integration harness (`node tests/ui.cjs` after installing Playwright 1.51.1 and Chromium) tests the generated desktop and Android interfaces with network requests blocked. It uses a mocked native save bridge and checks the resulting archive through the existing native reader. It also exercises the mobile read-only controls and simulated background locking. These checks are not real device or real IPC tests.
