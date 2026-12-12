@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path');
 const {nativeOutput}=require('./native-output.cjs');
 const root=path.resolve(__dirname,'../..'),dist=path.join(root,'app','dist');
-const mobile=process.env.AIRCRYPT_APP_TARGET==='android';
+const mobile=process.env.AIRCRYPT_APP_TARGET==='android'||process.env.TAURI_ENV_PLATFORM==='android';
 let html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 function replace(from,to){
   if(html.split(from).length!==2) throw Error('Upstream UI changed: review application integration: '+from.slice(0,80));
@@ -20,6 +20,12 @@ html=html.slice(0,start)+replacement+html.slice(end);
 replace('Encrypted copy prepared for download. Reopen the downloaded file and verify it before removing the previous copy.','Encrypted copy written. Reopen the new file and verify it before removing the previous copy.');
 replace('Plaintext export prepared.','Plaintext export written to selected location.');
 if(mobile){
+  // Remove per-file write controls from generated UI, rather than merely hiding the toolbar.
+  replace("button('Preview',()=>run(()=>preview(e))),button('Export',()=>run(()=>exportFile(e)))","button('Preview',()=>run(()=>preview(e)))");
+  const actionsStart=html.indexOf("li.append(button('Rename',");
+  const actionsEnd=html.indexOf("list.append(li)",actionsStart);
+  if(actionsStart<0||actionsEnd<0)throw Error('Cannot locate per-file mutation controls');
+  html=html.slice(0,actionsStart)+html.slice(actionsEnd);
   replace("busy=false;document.querySelectorAll('button')","busy=false;if(appLockPending){appLockPending=false;lock()}document.querySelectorAll('button')");
   replace("function touch(){last=Date.now()}","let appLockPending=false;document.addEventListener('visibilitychange',()=>{if(document.hidden){if(busy)appLockPending=true;else if(base)lock()}});function touch(){last=Date.now()}");
 }

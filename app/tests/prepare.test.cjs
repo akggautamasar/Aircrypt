@@ -9,5 +9,6 @@ test('shared core is unchanged; generated app scripts parse',()=>{
    assert.equal(core(html),core(original));
    for(const m of html.matchAll(/<script(?: [^>]*)?>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);
    assert.match(html,target==='android'?/Saving and plaintext export are disabled/:/createNew:true/);
+   if(target==='android')assert.doesNotMatch(html,/button\('(Rename|Delete|Export)'/);
  }
 });
