@@ -53,10 +53,11 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm run tauri -- icon icon.svg
       - run: npm run tauri -- build --bundles ${{ matrix.bundles }}
+      - run: node scripts/package-preview.cjs desktop ${{ matrix.target }}
       - uses: actions/upload-artifact@v4
         with:
           name: AirCrypt-GUI-${{ matrix.target }}-preview
-          path: app/src-tauri/target/release/bundle/
+          path: app/preview-package/
           if-no-files-found: error
   android:
     needs: frontend
@@ -93,8 +94,9 @@ jobs:
       - run: npm run tauri -- android init --ci
       - run: npm run tauri -- icon icon.svg
       - run: npm run tauri -- android build --debug --apk --target aarch64
+      - run: node scripts/package-preview.cjs android android-arm64
       - uses: actions/upload-artifact@v4
         with:
           name: AirCrypt-Android-arm64-readonly-debug
-          path: app/src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          path: app/preview-package/
           if-no-files-found: error
