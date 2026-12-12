@@ -77,9 +77,10 @@ function createVault(root,target,password,keyfile,capacity=0,kdf='pbkdf2'){
 function exportFile(v,name,target){const e=v.entries.find(e=>e.path===name&&!e.dir);check(e,'File not found');exclusiveOutput(target,fd=>{for(let p=0;p<e.size;p+=CHUNK){const b=v.range(name,p,CHUNK);try{writeAll(fd,b)}finally{b.fill(0)}}})}
 // Rewrite directly from authenticated chunks, without a plaintext staging directory.
 function resizeVault(source,target,password,keyfile,capacity,kdf){
-  check(Number.isSafeInteger(capacity)&&capacity>=0&&capacity<=MAX_CAP&&(capacity===0||capacity>=CHUNK),'Invalid fixed capacity');
   const v=openVault(source,password,keyfile);
   try{
+    capacity=capacity??v.capacity;
+    check(Number.isSafeInteger(capacity)&&capacity>=0&&capacity<=MAX_CAP&&(capacity===0||capacity>=CHUNK),'Invalid fixed capacity');
     kdf=kdf??v.kdf;
     const meta=v.entries.map(({path,dir,size})=>({path,dir,size})),{total}=layout(meta);
     const raw=Buffer.from(JSON.stringify(capacity?{capacity,entries:meta}:meta));
