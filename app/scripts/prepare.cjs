@@ -17,7 +17,7 @@ const start=html.indexOf(signature),end=html.indexOf('\nasync function save(',st
 if(start<0||end<0)throw Error('Cannot locate upstream output implementation');
 const replacement=mobile?'async function output(){throw Error("Saving and plaintext export are disabled in Android preview.")}':nativeOutput.toString()+'\nasync function output(name,producer,estimate,protectSource=false){return nativeOutput(window.__TAURI__,name,producer)}';
 html=html.slice(0,start)+replacement+html.slice(end);
-replace('Encrypted copy prepared for download. Reopen the downloaded file and verify it before removing the previous copy.','Encrypted copy written. Reopen the new file and verify it before removing the previous copy.');
+replace('Encrypted copy prepared for download. Reopen the downloaded file and verify it before removing the previous copy.','Encrypted copy written. Lock and reopen the new file, then verify it before removing the previous copy. The current working session still has unverified changes.');
 replace('Plaintext export prepared.','Plaintext export written to selected location.');
 if(mobile){
   // Remove per-file write controls from generated UI, rather than merely hiding the toolbar.

@@ -29,7 +29,15 @@ const prepare=target=>execFileSync(process.execPath,[path.join(app,'scripts/prep
   assert.deepEqual(saved.opens,[{p:'/selected/new.aircrypt',opts:{write:true,createNew:true,mode:384}}]);
   const vault=path.join(temp,'saved.aircrypt');fs.writeFileSync(vault,Buffer.concat(saved.chunks.map(b=>Buffer.from(b))));
   const native=openVault(vault,password);try{assert.equal(native.verify(),Buffer.byteLength(content));assert.equal(native.range('sample.txt',0,Buffer.byteLength(content)).toString(),content)}finally{native.close()}
+  // Native save intentionally retains dirty state until a new copy is reopened.
+  // Check that cancel keeps the current session, then explicitly confirm discard.
+  let cancelPrompt='',acceptPrompt='';
+  page.once('dialog',async d=>{cancelPrompt=d.message();await d.dismiss()});
+  await page.locator('#lock').click();assert.match(cancelPrompt,/Discard unsaved changes/);
+  assert.equal(await page.locator('#vault').isVisible(),true);
+  page.once('dialog',async d=>{acceptPrompt=d.message();await d.accept()});
   await page.locator('#lock').click();await page.locator('#gate').waitFor();
+  assert.match(acceptPrompt,/Discard unsaved changes/);
   await page.locator('#source').setInputFiles(vault);await page.locator('#password').fill(password);await page.locator('#open').click();await status(page,'Unlocked');
   await page.locator('#verify').click();await status(page,'All current file chunks');assert.deepEqual(errors,[]);
   await page.close();await ctx.close();
