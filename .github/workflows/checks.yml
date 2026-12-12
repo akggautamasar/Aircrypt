@@ -16,6 +16,7 @@ jobs:
       - run: node tests/crypto-test.cjs
       - run: node tests/native-test.cjs
       - run: node tests/dav-test.cjs
+      - run: node tests/argon2-test.cjs
       - run: node native/cli.cjs self-test
   browser:
     runs-on: ubuntu-24.04
@@ -67,6 +68,7 @@ jobs:
         with:
           node-version: '26'
           architecture: ${{ matrix.arch }}
+      - run: node tests/argon2-test.cjs
       - run: node scripts/build-native.cjs
       - uses: actions/upload-artifact@v4
         with:
