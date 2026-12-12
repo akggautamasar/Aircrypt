@@ -56,6 +56,18 @@ Run `node native/cli.cjs serve private.aircrypt` and enter the vault password. I
 
 The server binds only to IPv4 loopback, rejects nonmatching Host and browser cross-origin requests, requires authentication and refuses writes. Ctrl+C, five minutes without authenticated activity, or a detected source-file change/unavailability closes the server and drops the native vault key. The adapter polls the open file and its original pathname about once a second and checks before authenticated requests. Native reads and verification also fail closed on detected source changes or cryptographic read errors. Detection is best effort: operating-system caching, device errors and filesystem metadata behavior can delay or prevent detection of a physical unplug. Do not remove a drive while using it; lock and safely eject first. Do not expose, proxy or forward this HTTP endpoint; Basic authentication is not encrypted in transit. Use a trusted host and do not save or share the session credentials. Clients and operating systems may cache plaintext. Some clients disallow Basic authentication over HTTP or require more WebDAV features; do not weaken OS security settings to force compatibility. This is a protocol adapter, not a kernel filesystem driver. Actual OS mount compatibility and removable-media behavior require manual validation.
 
+## Argon2id password protection (native v0.6 preview)
+
+Native executables with the newer runtime support opt-in memory-hard Argon2id (64 MiB, 3 passes, 4 lanes) using versioned AIRCRYPT3/4 formats. Source execution of this feature requires a Node runtime exposing crypto.argon2Sync (use Node 26). Browser creation and default native creation remain PBKDF2 for interoperability. Existing AIRCRYPT1/2 vaults are still readable.
+
+```sh
+./aircrypt create ./my-files strong.aircrypt --kdf argon2id
+./aircrypt migrate private.aircrypt strong-copy.aircrypt --kdf argon2id
+./aircrypt verify strong-copy.aircrypt
+```
+
+Migration preserves capacity, uses the same password and optional keyfile, verifies the original and new copy, and never overwrites an existing file. Resizing preserves the source KDF unless explicitly changed. Argon2id vaults are **not yet browser-readable**. If browser access is essential, keep the existing format or explicitly migrate to a separate PBKDF2 copy using `--kdf pbkdf2`; that reduces memory-hard protection. Keep independent backups. For Windows substitute `aircrypt.exe`. Use test data only until independently audited.
+
 ## Native disk mode (VeraCrypt)
 
 VeraCrypt is referenced as a pinned Git submodule under `vendor/VeraCrypt` for native disk mounting and future desktop integration. Clone recursively to fetch the upstream code:
@@ -69,12 +81,12 @@ git clone --recurse-submodules https://github.com/akggautamasar/Aircrypt.git
 
 ## Security status
 
-This is a working-intent development preview, not audited production software. Use disposable test data only. The browser uses standard Web Crypto AES-GCM and PBKDF2-HMAC-SHA256 (600,000 iterations), not the VeraCrypt crypto engine. Argon2id is planned. Encryption prevents unauthorized reading, not deletion, formatting, rollback, malicious host software or modified unlocking pages. Plaintext exports, previews, OS caches and browser memory can leave traces. JavaScript cannot guarantee memory zeroization. Locking discards unsaved changes. Never trust the USB's HTML blindly on an unfamiliar system.
+This is a working-intent development preview, not audited production software. Use disposable test data only. The browser uses standard Web Crypto AES-GCM and PBKDF2-HMAC-SHA256 (600,000 iterations), not the VeraCrypt crypto engine. Native Argon2id is available as an experimental opt-in; browser Argon2id remains planned. Encryption prevents unauthorized reading, not deletion, formatting, rollback, malicious host software or modified unlocking pages. Plaintext exports, previews, OS caches and browser memory can leave traces. JavaScript cannot guarantee memory zeroization. Locking discards unsaved changes. Never trust the USB's HTML blindly on an unfamiliar system.
 
 ## Development
 
 `node tests/crypto-test.cjs` runs core tests with Node 22+; the browser also includes a self-test. GitHub Actions is configured to run the Node tests, including `node tests/dav-test.cjs` for the local WebDAV protocol adapter. A real local-file Chromium integration test is included; automated simulated file-change/removal tests are included, but actual removable-media tests and independent cryptographic review remain outstanding.
 
-Roadmap: verified release packaging, automated browser tests, direct USB update workflow with recovery, USB disconnect detection where feasible, Argon2id and format migration, native .aircrypt filesystem driver, existing VeraCrypt volume import/export, trusted code signing and notarization, additional executable architectures, Android support and independent security review.
+Roadmap: verified release packaging, automated browser tests, direct USB update workflow with recovery, USB disconnect detection where feasible, offline browser Argon2id support, native .aircrypt filesystem driver, existing VeraCrypt volume import/export, trusted code signing and notarization, additional executable architectures, Android support and independent security review.
 
 See [format specification](docs/format.md), [security policy](SECURITY.md) and [VeraCrypt](https://github.com/veracrypt/VeraCrypt).
