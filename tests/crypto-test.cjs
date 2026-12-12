@@ -19,17 +19,17 @@ vm.runInContext(core,ctx);
       let rejected=false;try{await readVault(v,wrong)}catch{rejected=true}check(rejected);
     }
     let truncated=false;try{await readVault(v.slice(0,-1),k)}catch{truncated=true}check(truncated);
-    const fixedParts=[];await writeVault([{path:'a',dir:false,size:3,blob:new Blob(['abc'])}],k,null,async b=>fixedParts.push(b),2*CHUNK);const fixed=new Blob(fixedParts);check(fixed.size===2*CHUNK);const fv=await readVault(fixed,k);check(fv.capacity===2*CHUNK);await verifyStored(fv);const bad=new Uint8Array(await fixed.slice(-1).arrayBuffer());bad[0]^=1;const fvBad=await readVault(new Blob([fixed.slice(0,-1),bad]),k);let paddingRejected=false;try{await verifyStored(fvBad)}catch{paddingRejected=true}check(paddingRejected);check([...paddingRecords(CHUNK+17)].reduce((a,b)=>a+b,0)===CHUNK+17);check(!validPath('../bad')&&!validPath('x/../bad')&&!validPath('/absolute'));
+    const fixedParts=[];await writeVault([{path:'a',dir:false,size:3,blob:new Blob(['abc'])}],k,null,async b=>fixedParts.push(b),undefined,2*CHUNK);const fixed=new Blob(fixedParts);check(fixed.size===2*CHUNK);const fv=await readVault(fixed,k);check(fv.capacity===2*CHUNK);await verifyStored(fv);const bad=new Uint8Array(await fixed.slice(-1).arrayBuffer());bad[0]^=1;const fvBad=await readVault(new Blob([fixed.slice(0,-1),bad]),k);let paddingRejected=false;try{await verifyStored(fvBad)}catch{paddingRejected=true}check(paddingRejected);check([...paddingRecords(CHUNK+17)].reduce((a,b)=>a+b,0)===CHUNK+17);check(!validPath('../bad')&&!validPath('x/../bad')&&!validPath('/absolute'));
     // A resize is a complete new authenticated copy, never an in-place edit.
-    const larger=[];await writeVault(fv.meta,k,fv,async b=>larger.push(b),3*CHUNK);
+    const larger=[];await writeVault(fv.meta,k,fv,async b=>larger.push(b),undefined,3*CHUNK);
     const grown=await readVault(new Blob(larger),k);check(grown.capacity===3*CHUNK);await verifyStored(grown);
-    const dynamic=[];await writeVault(grown.meta,k,grown,async b=>dynamic.push(b),0);
+    const dynamic=[];await writeVault(grown.meta,k,grown,async b=>dynamic.push(b),undefined,0);
     const shrunk=await readVault(new Blob(dynamic),k);check(shrunk.capacity===0&&shrunk.file.size<CHUNK);await verifyStored(shrunk);
     const data=[];for await(const b of chunks(shrunk.meta[0],shrunk))data.push(b);check(await new Blob(data).text()==='abc');
     check(fixed.size===2*CHUNK);await verifyStored(await readVault(fixed,k));
     let tooSmall=false;try{archivePlan([{path:'large.bin',dir:false,size:CHUNK}],CHUNK)}catch{tooSmall=true}check(tooSmall);
     const newKey=await credential('different long passphrase',null),rotated=[];
-    await writeVault(shrunk.meta,newKey,shrunk,async b=>rotated.push(b),CHUNK);
+    await writeVault(shrunk.meta,newKey,shrunk,async b=>rotated.push(b),undefined,CHUNK);
     const rotatedBlob=new Blob(rotated);await verifyStored(await readVault(rotatedBlob,newKey));
     let oldKeyRejected=false;try{await readVault(rotatedBlob,k)}catch{oldKeyRejected=true}check(oldKeyRejected);
     return true;
