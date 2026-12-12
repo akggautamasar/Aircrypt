@@ -1,0 +1,13 @@
+{
+  "name": "aircrypt-app",
+  "version": "0.7.0",
+  "private": true,
+  "scripts": {
+    "prepare": "node scripts/prepare.cjs",
+    "tauri": "tauri",
+    "test": "node --test tests/*.test.cjs"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.12.0"
+  }
+}

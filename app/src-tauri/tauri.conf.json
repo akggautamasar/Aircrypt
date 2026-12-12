@@ -1,0 +1,39 @@
+{
+  "productName": "AirCrypt",
+  "version": "0.7.0",
+  "identifier": "com.aircrypt.vault",
+  "build": {
+    "beforeBuildCommand": "npm run prepare",
+    "beforeDevCommand": "npm run prepare",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "AirCrypt — Vault preview",
+        "width": 1050,
+        "height": 760,
+        "useHttpsScheme": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src blob:; media-src blob:; frame-src blob:; object-src 'none'; connect-src ipc: http://ipc.localhost https://ipc.localhost; base-uri 'none'; form-action 'none'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "android": {
+      "minSdkVersion": 26
+    }
+  }
+}
