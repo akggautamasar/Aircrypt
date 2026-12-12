@@ -20,9 +20,24 @@ Features implemented: password/keyfile credentials, encrypted names and folder s
 
 Unlock a vault, click **Resize vault**, then enter the desired capacity in MiB (3072 for 3 GiB; 0 for dynamic). AirCrypt rejects sizes that cannot contain the current files and authentication overhead. Save to a new file and verify it before deleting the original. Resizing re-encrypts the archive rather than changing it in place; enough free space for a separate copy is required. Both AIRCRYPT1 and AIRCRYPT2 remain compatible with the native CLI. **Verify integrity** now authenticates the entire original archive even after files are removed from the working copy.
 
+## Standalone native executable (preview)
+
+The Actions workflow builds separate Windows x64, Linux x64 and macOS arm64 single executables with Node.js 26's built-in SEA generator. The intended end-user experience requires no separately installed Node.js or npm packages. Download the matching artifact from a successful workflow run, extract it to a trusted location, and compare its SHA-256 checksum with the supplied manifest obtained from a trusted source. Run the executable from a terminal:
+
+```sh
+./aircrypt --help
+./aircrypt self-test
+./aircrypt list private.aircrypt
+./aircrypt serve private.aircrypt
+```
+
+On Windows use `aircrypt.exe` (PowerShell: `./aircrypt.exe`). On Linux/macOS the executable bit may need to be restored with `chmod +x aircrypt` after extracting or copying. The self-test creates and removes only disposable sample files in the system temporary directory. Existing archives are unchanged and the native commands remain compatible with the browser format.
+
+Build locally from trusted source using an official Node.js 26+ distribution: `node scripts/build-native.cjs`. No third-party bundler is required. Build output is in `dist-native/`; the executable must pass its embedded self-test before packaging. The runtime license and checksums accompany the executable. Windows builds are unsigned; macOS builds use an ad-hoc signature, not Developer ID signing or notarization. Do not bypass managed computer policies or security warnings. These are experimental CI artifacts, not a signed production release. Operating-system library requirements and executable permission policies still apply; Android and other CPU architectures are not included.
+
 ## Native AirCrypt CLI (preview)
 
-With Node.js 22+ installed, open the very same browser-created .aircrypt vault from Windows, Linux or macOS. No npm dependencies. Passwords are entered through a masked interactive terminal, not command-line arguments.
+When running directly from source with Node.js 22+ installed, open the very same browser-created .aircrypt vault from Windows, Linux or macOS. No npm dependencies. Passwords are entered through a masked interactive terminal, not command-line arguments.
 
 ```sh
 node native/cli.cjs create ./my-files private.aircrypt --capacity-mib 3072
@@ -60,6 +75,6 @@ This is a working-intent development preview, not audited production software. U
 
 `node tests/crypto-test.cjs` runs core tests with Node 22+; the browser also includes a self-test. GitHub Actions is configured to run the Node tests, including `node tests/dav-test.cjs` for the local WebDAV protocol adapter. A real local-file Chromium integration test is included; automated simulated file-change/removal tests are included, but actual removable-media tests and independent cryptographic review remain outstanding.
 
-Roadmap: verified release packaging, automated browser tests, direct USB update workflow with recovery, USB disconnect detection where feasible, Argon2id and format migration, native .aircrypt filesystem driver, existing VeraCrypt volume import/export, signed desktop builds, Android support and independent security review.
+Roadmap: verified release packaging, automated browser tests, direct USB update workflow with recovery, USB disconnect detection where feasible, Argon2id and format migration, native .aircrypt filesystem driver, existing VeraCrypt volume import/export, trusted code signing and notarization, additional executable architectures, Android support and independent security review.
 
 See [format specification](docs/format.md), [security policy](SECURITY.md) and [VeraCrypt](https://github.com/veracrypt/VeraCrypt).

@@ -2,12 +2,13 @@
 'use strict';
 const {openVault,createVault,exportFile,resizeVault}=require('./aircrypt.cjs');
 const {startDav}=require('./dav.cjs');
+const {selfTest}=require('./selftest.cjs');
 const readline=require('node:readline'),{Writable}=require('node:stream');
-const usage='Usage:\n  node native/cli.cjs create SOURCE_DIRECTORY OUTPUT.aircrypt [--keyfile FILE] [--capacity-mib N]\n  node native/cli.cjs resize SOURCE.aircrypt NEW_OUTPUT.aircrypt --capacity-mib N [--keyfile FILE]\n  node native/cli.cjs serve VAULT [--keyfile FILE]\n  node native/cli.cjs list VAULT [--keyfile FILE]\n  node native/cli.cjs verify VAULT [--keyfile FILE]\n  node native/cli.cjs export VAULT ARCHIVE_PATH NEW_OUTPUT --allow-plaintext [--keyfile FILE]';
+const usage='AirCrypt native CLI (preview)\nUsage:\n  node native/cli.cjs self-test\n  node native/cli.cjs create SOURCE_DIRECTORY OUTPUT.aircrypt [--keyfile FILE] [--capacity-mib N]\n  node native/cli.cjs resize SOURCE.aircrypt NEW_OUTPUT.aircrypt --capacity-mib N [--keyfile FILE]\n  node native/cli.cjs serve VAULT [--keyfile FILE]\n  node native/cli.cjs list VAULT [--keyfile FILE]\n  node native/cli.cjs verify VAULT [--keyfile FILE]\n  node native/cli.cjs export VAULT ARCHIVE_PATH NEW_OUTPUT --allow-plaintext [--keyfile FILE]';
 async function secret(label){if(!process.stdin.isTTY||!process.stderr.isTTY)throw Error('Interactive terminal required for hidden password entry');
   process.stderr.write(label);const silent=new Writable({write(c,e,cb){cb()}});silent.isTTY=true;silent.columns=80;
   const r=readline.createInterface({input:process.stdin,output:silent,terminal:true});try{return await new Promise((resolve,reject)=>{r.on('SIGINT',()=>reject(Error('Cancelled')));r.on('close',()=>reject(Error('Input closed')));r.question('',resolve)})}finally{r.close();process.stderr.write('\n')}}
-async function main(){const args=process.argv.slice(2),cmd=args.shift();if(!cmd||cmd==='--help'){console.log(usage);return}let keyfile,allow=false,position=[],capacity=0,capacitySet=false;
+async function main(){const args=process.argv.slice(2),cmd=args.shift();if(!cmd||cmd==='--help'){console.log(process.argv[0]===process.argv[1]||require('node:sea').isSea()?usage.replaceAll('node native/cli.cjs','aircrypt'):usage);return}if(cmd==='self-test'){if(args.length)throw Error('self-test takes no arguments');await selfTest();return}let keyfile,allow=false,position=[],capacity=0,capacitySet=false;
   while(args.length){const a=args.shift();if(a==='--keyfile'){if(!args.length||keyfile)throw Error('Specify one keyfile');keyfile=args.shift()}else if(a==='--capacity-mib'){const n=Number(args.shift());if(!['create','resize'].includes(cmd)||capacitySet||!Number.isInteger(n)||n<0||n>65536)throw Error('Capacity must be 0–65536 MiB (0 is dynamic) for create or resize');capacity=n*1024*1024;capacitySet=true}else if(a==='--allow-plaintext')allow=true;else if(a.startsWith('--'))throw Error('Unknown flag '+a);else position.push(a)}
   const n={create:2,resize:2,serve:1,list:1,verify:1,export:3}[cmd];if(!n||position.length!==n)throw Error(usage);
   if(cmd==='resize'&&!capacitySet)throw Error('Resize requires --capacity-mib N (0 for dynamic)');
