@@ -30,3 +30,6 @@ CI builds preview artifacts; a successful build does not prove device compatibil
 - Desktop: fresh install, offline self-test, file picker, create/save/reopen/verify, wrong password, no overwrite on existing path, cancellation, full disk, USB removal.
 - Android: installation, local file selection (including USB OTG if offered by provider), correct/wrong password, verify, preview, background lock, no write/export.
 - Both: offline traffic check, untrusted vault names, multi-chunk archive, memory measurement and independent review.
+
+## Android CI troubleshooting
+The workflow explicitly provisions Android command-line tools with setup-android before invoking sdkmanager. The NDK path is checked before the build. The first preview build failed before compilation because sdkmanager was missing; a successful SDK setup alone does not confirm APK generation or device compatibility.
