@@ -16,6 +16,7 @@ jobs:
       - run: node tests/crypto-test.cjs
       - run: node tests/native-test.cjs
       - run: node tests/dav-test.cjs
+      - run: node native/cli.cjs self-test
   browser:
     runs-on: ubuntu-24.04
     steps:
@@ -36,7 +37,7 @@ jobs:
           cp index.html portable/Open-AirCrypt.html
           cp README.md SECURITY.md portable/
           mkdir -p portable/native portable/docs
-          cp native/cli.cjs native/aircrypt.cjs native/dav.cjs portable/native/
+          cp native/cli.cjs native/aircrypt.cjs native/dav.cjs native/selftest.cjs portable/native/
           cp docs/format.md portable/docs/
           cd portable
           sha256sum Open-AirCrypt.html native/*.cjs docs/format.md README.md SECURITY.md > SHA256SUMS.txt
@@ -44,3 +45,31 @@ jobs:
         with:
           name: AirCrypt-Portable
           path: portable/
+  standalone:
+    needs: [core, browser]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            arch: x64
+            target: linux-x64
+          - os: windows-latest
+            arch: x64
+            target: windows-x64
+          - os: macos-15
+            arch: arm64
+            target: macos-arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+          architecture: ${{ matrix.arch }}
+      - run: node scripts/build-native.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AirCrypt-${{ matrix.target }}
+          path: dist-native/
+          if-no-files-found: error
