@@ -5,7 +5,7 @@ Made with ❤️ by Air.
 
 AirCrypt is an experimental offline-first encrypted USB archive and native disk-encryption project. It has two deliberately distinct storage modes.
 
-## Browser mode (preview 0.2)
+## Browser mode (preview 0.3)
 
 1. Download `index.html` from this repository and rename it `Open-AirCrypt.html` if desired.
 2. Open the trusted HTML copy in a modern browser. No network or installation is required if local-file Web Crypto is supported.
@@ -15,6 +15,10 @@ AirCrypt is an experimental offline-first encrypted USB archive and native disk-
 6. Save changes under a new name, reopen and verify the new vault before deleting/replacing an older copy. Keep an independent backup.
 
 Features implemented: password/keyfile credentials, encrypted names and folder structure, authenticated AES-256-GCM chunks, add/import/delete/rename, folder navigation, search, image/audio/video/text previews (PDF support depends on browser), plaintext export, encrypted copy backup, verification, credential rotation for new copies, inactivity lock. Desktop Chromium browsers with File System Access API can stream new output directly to user-chosen files. Other browsers use a bounded 256 MiB download fallback. Preview cap: 64 MiB. Choose dynamic size or a fixed capacity (1–64 GiB via custom MiB), including a 3 GiB preset. Fixed archives reserve their full selected file length with authenticated padding. Direct saves are reopened and verified, and then become the current working copy; downloads require manual verification. A best-effort availability check locks the vault if a directly saved handle becomes unreadable or changes; this is not universal USB unplug detection. Fixed-size updates require room for a second full copy. FAT32 has a 4 GiB minus one byte maximum file size.
+
+### Resize an existing vault
+
+Unlock a vault, click **Resize vault**, then enter the desired capacity in MiB (3072 for 3 GiB; 0 for dynamic). AirCrypt rejects sizes that cannot contain the current files and authentication overhead. Save to a new file and verify it before deleting the original. Resizing re-encrypts the archive rather than changing it in place; enough free space for a separate copy is required. Both AIRCRYPT1 and AIRCRYPT2 remain compatible with the native CLI. **Verify integrity** now authenticates the entire original archive even after files are removed from the working copy.
 
 ## Native AirCrypt CLI (preview)
 
