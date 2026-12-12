@@ -23,25 +23,35 @@ function* paddingRecords(n){check(Number.isSafeInteger(n)&&n>=0&&(n===0||n>=16),
 function readExact(fd,len,offset){const b=Buffer.alloc(len);let n=0;while(n<len){const r=fs.readSync(fd,b,n,len-n,offset+n);check(r>0,'Unexpected end of file');n+=r}return b}
 function writeAll(fd,b){let n=0;while(n<b.length){const r=fs.writeSync(fd,b,n,b.length-n);check(r>0,'Write failed');n+=r}}
 function openVault(file,password,keyfile){
-  const fd=fs.openSync(file,'r');let key;
+  const sourcePath=path.resolve(file),fd=fs.openSync(sourcePath,'r');let key;
   try{
     const st=fs.fstatSync(fd);check(st.isFile()&&st.size>=45);const h=readExact(fd,29,0);const fixed=h.subarray(0,9).equals(MAGIC2);check(fixed||h.subarray(0,9).equals(MAGIC),'Not a supported AirCrypt vault');
     const m=h.readUInt32BE(25);check(m>=16&&m<=MAX_META+16&&29+m<=st.size);key=keyFor(password,keyfile,h.subarray(9,25));
     const raw=unseal(key,0,h,readExact(fd,m,29));let meta;try{meta=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(raw))}finally{raw.fill(0)}
     let capacity=0;if(fixed){check(meta&&Number.isSafeInteger(meta.capacity)&&meta.capacity>=CHUNK&&meta.capacity<=MAX_CAP&&meta.capacity===st.size,'Invalid fixed capacity');capacity=meta.capacity;meta=meta.entries}const {entries,total}=layout(meta);const padding=st.size-29-m-total;check(fixed?(padding===0||padding>=16):padding===0,'Truncated or extra data');let closed=false;
     const map=new Map(entries.map(e=>[e.path,e]));
+    function close(){if(!closed){closed=true;key.fill(0);map.clear();fs.closeSync(fd)}}
+    // Check the open file and its original path. An open descriptor alone can survive an unlink on POSIX.
+    function assertAvailable(){
+      check(!closed,'Vault locked');
+      try{
+        const same=s=>s.isFile()&&s.dev===st.dev&&s.ino===st.ino&&s.size===st.size&&s.mtimeMs===st.mtimeMs&&s.ctimeMs===st.ctimeMs;
+        check(same(fs.fstatSync(fd))&&same(fs.statSync(sourcePath))&&readExact(fd,29,0).equals(h),'Vault source changed');
+      }catch(e){try{close()}catch{};throw Error('Vault locked: source unavailable or changed',{cause:e})}
+    }
+    assertAvailable();
     function range(name,offset,length){
-      check(!closed,'Vault locked');const e=map.get(name);check(e&&!e.dir,'File not found');check(Number.isSafeInteger(offset)&&offset>=0&&Number.isSafeInteger(length)&&length>=0&&length<=8*CHUNK,'Invalid read range');
+      assertAvailable();const e=map.get(name);check(e&&!e.dir,'File not found');check(Number.isSafeInteger(offset)&&offset>=0&&Number.isSafeInteger(length)&&length>=0&&length<=8*CHUNK,'Invalid read range');
       const end=Math.min(e.size,offset+length);if(offset>=end)return Buffer.alloc(0);
       const result=Buffer.alloc(end-offset);
-      for(let i=Math.floor(offset/CHUNK);i<=Math.floor((end-1)/CHUNK);i++){
+      try{for(let i=Math.floor(offset/CHUNK);i<=Math.floor((end-1)/CHUNK);i++){
         const pos=i*CHUNK, size=Math.min(CHUNK,e.size-pos);
         const plain=unseal(key,e.seq+i,h,readExact(fd,size+16,29+m+e.offset+i*(CHUNK+16)));
         try{const a=Math.max(offset,pos),b=Math.min(end,pos+size);plain.copy(result,a-offset,a-pos,b-pos)}finally{plain.fill(0)}
-      }return result
+      }return result}catch(e){result.fill(0);try{close()}catch{};throw e}
     }
-    return {entries,range,capacity,verify(){check(!closed,'Vault locked');let count=0;for(const e of entries)if(!e.dir)for(let p=0;p<e.size;p+=CHUNK){const b=range(e.path,p,CHUNK);count+=b.length;b.fill(0)}let pos=29+m+total,seq=1+entries.reduce((n,e)=>n+e.count,0);for(let size of paddingRecords(padding)){const b=unseal(key,seq++,h,readExact(fd,size,pos));b.fill(0);pos+=size}return count},close(){if(!closed){closed=true;key.fill(0);fs.closeSync(fd)}}};
-  }catch(e){if(key)key.fill(0);fs.closeSync(fd);throw e}
+    return {entries,range,capacity,assertAvailable,verify(){assertAvailable();let count=0;for(const e of entries)if(!e.dir)for(let p=0;p<e.size;p+=CHUNK){const b=range(e.path,p,CHUNK);count+=b.length;b.fill(0)}let pos=29+m+total,seq=1+entries.reduce((n,e)=>n+e.count,0);try{for(let size of paddingRecords(padding)){const b=unseal(key,seq++,h,readExact(fd,size,pos));b.fill(0);pos+=size}assertAvailable();return count}catch(e){try{close()}catch{};throw e}},close};
+  }catch(e){if(key)key.fill(0);try{fs.closeSync(fd)}catch{};throw e}
 }
 function exclusiveOutput(target,producer){let fd=fs.openSync(target,'wx',0o600);try{producer(fd);fs.fsyncSync(fd);fs.closeSync(fd);fd=null}catch(e){if(fd!==null)try{fs.closeSync(fd)}catch{};try{fs.unlinkSync(target)}catch{};throw e}}
 function collect(root){const entries=[];function visit(abs,rel){
