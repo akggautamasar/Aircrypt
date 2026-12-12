@@ -23,8 +23,20 @@ const ctx=vm.createContext({crypto:webcrypto,TextEncoder,TextDecoder,Blob,Uint8A
  assert.throws(()=>resizeVault(browserPath,browserPath,p,kf,0));assert.deepEqual(fs.readFileSync(browserPath),original);
  assert.throws(()=>resizeVault(browserPath,path.join(dir,'too-small.aircrypt'),p,kf,CHUNK));assert.ok(!fs.existsSync(path.join(dir,'too-small.aircrypt')));
  const corrupt=fs.readFileSync(browserPath);corrupt[corrupt.length-1]^=1;fs.writeFileSync(browserPath,corrupt);
- v=openVault(browserPath,p,kf);try{assert.throws(()=>v.verify());assert.equal(v.range('browser.txt',0,3).toString(),'abc');}finally{v.close()}
+ v=openVault(browserPath,p,kf);try{assert.throws(()=>v.verify());assert.throws(()=>v.range('browser.txt',0,3),/Vault locked/);}finally{v.close()}
  assert.throws(()=>resizeVault(browserPath,path.join(dir,'corrupt-output.aircrypt'),p,kf,0));assert.ok(!fs.existsSync(path.join(dir,'corrupt-output.aircrypt')));
  assert.throws(()=>createVault(source,path.join(dir,'small.aircrypt'),p,kf,CHUNK));
- console.log('PASS: fixed-size browser/native bidirectional interoperability, range reads, resize, tampering, overwrite protection, failed-export cleanup and keyfile authentication');
+ // Simulate a changed removable vault without relying on actual USB hardware.
+ const changed=path.join(dir,'changed.aircrypt');fs.copyFileSync(native,changed);
+ v=openVault(changed,p,kf);try{
+   fs.utimesSync(changed,new Date(),new Date(Date.now()-86400000));
+   assert.throws(()=>v.assertAvailable(),/source unavailable or changed/);
+   assert.throws(()=>v.range('é.txt',0,3),/Vault locked/);
+ }finally{v.close()}
+ // POSIX retains open descriptors after unlink: the original pathname must also be checked.
+ if(process.platform!=='win32'){
+   const removed=path.join(dir,'removed.aircrypt');fs.copyFileSync(native,removed);
+   v=openVault(removed,p,kf);try{fs.unlinkSync(removed);assert.throws(()=>v.assertAvailable(),/source unavailable or changed/)}finally{v.close()}
+ }
+ console.log('PASS: fixed-size browser/native bidirectional interoperability, range reads, resize, source-change locking, tampering, overwrite protection, failed-export cleanup and keyfile authentication');
  }finally{fs.rmSync(dir,{recursive:true,force:true})}})().catch(e=>{console.error(e);process.exitCode=1});

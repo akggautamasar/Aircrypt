@@ -69,7 +69,7 @@ async function startDav(vault,{idleMs=5*60*1000}={}){
     const provided=Buffer.from(req.headers.authorization||'');
     const authorized=provided.length===auth.length&&crypto.timingSafeEqual(provided,auth);provided.fill(0);
     if(!authorized)return fail(401,{'WWW-Authenticate':'Basic realm="AirCrypt local session", charset="UTF-8"'});
-    last=Date.now();
+    vault.assertAvailable();last=Date.now();
     const p=requestPath(req.url),n=p===null?null:nodes.get(p);
     if(!n)return fail(404);
     if(!METHODS.split(', ').includes(req.method))return fail(405,{Allow:METHODS});
@@ -108,7 +108,7 @@ async function startDav(vault,{idleMs=5*60*1000}={}){
   server.listen(0,'127.0.0.1');
   try{await once(server,'listening')}catch(e){stop();throw e}
   expectedHost='127.0.0.1:'+server.address().port;
-  timer=setInterval(()=>{if(Date.now()-last>=idleMs)stop()},Math.min(idleMs,1000));
+  timer=setInterval(()=>{try{vault.assertAvailable();if(Date.now()-last>=idleMs)stop()}catch{stop()}},Math.min(idleMs,1000));
   server.on('error',stop);
   return {url:'http://'+expectedHost+'/',username:'aircrypt',password,stop,closed:once(server,'close')};
 }
