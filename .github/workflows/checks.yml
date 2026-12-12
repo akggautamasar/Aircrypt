@@ -35,8 +35,11 @@ jobs:
           mkdir portable
           cp index.html portable/Open-AirCrypt.html
           cp README.md SECURITY.md portable/
+          mkdir -p portable/native portable/docs
+          cp native/cli.cjs native/aircrypt.cjs native/dav.cjs portable/native/
+          cp docs/format.md portable/docs/
           cd portable
-          sha256sum Open-AirCrypt.html > SHA256SUMS.txt
+          sha256sum Open-AirCrypt.html native/*.cjs docs/format.md README.md SECURITY.md > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
           name: AirCrypt-Portable
