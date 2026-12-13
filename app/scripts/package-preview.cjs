@@ -34,6 +34,7 @@ if(require.main===module){
  }else if(kind==='android'&&target==='android-arm64'){
   files=walk(path.join(app,'src-tauri/gen/android/app/build/outputs/apk')).filter(f=>f.endsWith('.apk'));
  }else throw Error('Unknown package target');
+ files.push(path.join(app,'../LICENSE'),path.join(app,'../docs/HASH-WASM-LICENSE.txt'),path.join(app,'../docs/RECOVERY.md'));
  stage({files,out:path.join(app,'preview-package'),target,commit:process.env.GITHUB_SHA||'local-build',readme:path.join(app,'README.md'),security:path.join(app,'../SECURITY.md')});
 }
 module.exports={stage};

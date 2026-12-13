@@ -9,8 +9,8 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '22'
       - run: node tests/crypto-test.cjs
@@ -22,14 +22,14 @@ jobs:
   browser:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '22'
       - run: npm install --no-save --package-lock=false playwright@1.51.1
       - run: npx playwright install --with-deps chromium
       - run: node tests/browser-test.cjs
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: "26"
       - run: node tests/browser-argon.cjs
@@ -37,17 +37,20 @@ jobs:
     needs: [core, browser]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - run: |
           mkdir portable
           cp index.html portable/Open-AirCrypt.html
-          cp README.md SECURITY.md portable/
+          cp README.md SECURITY.md LICENSE AIRCRYPT_STATUS.md portable/
+          echo "AirCrypt preview 0.7 $GITHUB_SHA" > portable/BUILD.txt
           mkdir -p portable/native portable/docs
           cp native/cli.cjs native/aircrypt.cjs native/dav.cjs native/selftest.cjs portable/native/
-          cp docs/format.md portable/docs/
+          cp docs/*.md docs/*.txt portable/docs/
+          mkdir portable/app && cp app/README.md portable/app/
           cd portable
-          sha256sum Open-AirCrypt.html native/*.cjs docs/format.md README.md SECURITY.md > SHA256SUMS.txt
-      - uses: actions/upload-artifact@v4
+          sha256sum Open-AirCrypt.html native/*.cjs docs/* app/* *.md LICENSE BUILD.txt > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: AirCrypt-Portable
           path: portable/
@@ -68,14 +71,14 @@ jobs:
             target: macos-arm64
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '26'
           architecture: ${{ matrix.arch }}
       - run: node tests/argon2-test.cjs
       - run: node scripts/build-native.cjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: AirCrypt-${{ matrix.target }}
           path: dist-native/

@@ -16,12 +16,12 @@ const {createVault,openVault,CHUNK}=require('../native/aircrypt.cjs');
   await page.goto(pathToFileURL(path.resolve(__dirname,'../index.html')).href);
   await page.locator('#source').setInputFiles(fixed);await page.locator('#keyfile').setInputFiles(key);
   await page.fill('#password',password);await page.click('#open');
-  await page.waitForFunction(()=>!busy);
+  await page.locator('#status').filter({hasText:'Unlocked'}).waitFor();
   assert.match(await page.textContent('#status'),/Unlocked/);
   await page.evaluate(()=>Object.defineProperty(window,'showSaveFilePicker',{configurable:true,value:async()=>({
     name:'another.aircrypt',getFile:async()=>({size:42}),createWritable:async()=>{throw Error('unexpected write')}
   })}));
-  await page.click('#save');await page.waitForFunction(()=>!busy);
+  await page.click('#save');await page.locator('#status').filter({hasText:'Existing data'}).waitFor();
   assert.match(await page.textContent('#status'),/Existing data/);
   await page.evaluate(()=>Object.defineProperty(window,'showSaveFilePicker',{value:undefined}));
   page.once('dialog',d=>d.accept('0'));await page.click('#resize');

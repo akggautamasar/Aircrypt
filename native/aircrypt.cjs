@@ -127,7 +127,10 @@ function createVault(root,target,password,keyfile,capacity=0,kdf='pbkdf2'){
 }
 function exportFile(v,name,target){const e=v.entries.find(e=>e.path===name&&!e.dir);check(e,'File not found');exclusiveOutput(target,fd=>{for(let p=0;p<e.size;p+=CHUNK){const b=v.range(name,p,CHUNK);try{writeAll(fd,b)}finally{b.fill(0)}}})}
 // Rewrite directly from authenticated chunks, without a plaintext staging directory.
-function resizeVault(source,target,password,keyfile,capacity,kdf){
+function resizeVault(source,target,password,keyfile,capacity,kdf,rotation){
+  const nextPassword=rotation?rotation.password:password;
+  const nextKeyfile=rotation?rotation.keyfile:keyfile;
+  if(rotation)check(typeof nextPassword==='string'&&nextPassword.length>=12,'Use at least 12 characters');
   const v=openVault(source,password,keyfile);
   try{
     capacity=capacity??v.capacity;
@@ -143,8 +146,8 @@ function resizeVault(source,target,password,keyfile,capacity,kdf){
       // Authenticate the source in full, including any old padding.
       v.verify();
       const h=Buffer.concat([magicFor(capacity,kdf),crypto.randomBytes(16),u32(raw.length+16)]);
-      key=keyFor(password,keyfile,h.subarray(9,25),kdf);
-      publishVault(target,h,password,keyfile,fd=>{
+      key=keyFor(nextPassword,nextKeyfile,h.subarray(9,25),kdf);
+      publishVault(target,h,nextPassword,nextKeyfile,fd=>{
         writeAll(fd,h);writeAll(fd,seal(key,0,h,raw));let seq=1;
         for(const e of meta)if(!e.dir)for(let p=0;p<e.size;p+=CHUNK){
           const b=v.range(e.path,p,CHUNK);

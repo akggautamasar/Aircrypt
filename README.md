@@ -90,3 +90,17 @@ This is a working-intent development preview, not audited production software. U
 Roadmap: verified release packaging, automated browser tests, direct USB update workflow with recovery, USB disconnect detection where feasible, native .aircrypt filesystem driver, existing VeraCrypt volume import/export, trusted code signing and notarization, additional executable architectures, Android support and independent security review.
 
 See [format specification](docs/format.md), [security policy](SECURITY.md) and [VeraCrypt](https://github.com/veracrypt/VeraCrypt).
+
+## Integration preview
+
+[Build status](AIRCRYPT_STATUS.md) · [Compatibility](docs/COMPATIBILITY.md) · [Recovery](docs/RECOVERY.md) · [Graphical applications](app/README.md)
+
+The CLI now supports the following new-file operations. Include `--keyfile FILE` for the current keyfile. Rekey retains it by default. To change it use `--new-keyfile FILE`, or explicitly drop it with `--remove-keyfile`. Passwords are prompted in a terminal. Each command authenticates the source, preserves capacity and KDF, and checks the encrypted result.
+
+```sh
+aircrypt backup original.aircrypt backup.aircrypt
+aircrypt restore backup.aircrypt restored.aircrypt
+aircrypt rekey original.aircrypt rotated.aircrypt
+```
+
+Use a trusted private directory. Native saving may require room for two new copies on removable media. Full verification costs an additional read. Direct browser saves reject nonempty files, but browser APIs cannot guarantee exclusion against external writers. Avoid concurrent edits.

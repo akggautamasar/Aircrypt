@@ -44,5 +44,14 @@ try{
     const v=openVault(file,password);
     try{assert.equal(v.verify(),8);assert.equal(v.range('sample',0,8).toString(),'recovery')}finally{v.close()}
   }
-  console.log('PASS: short-lived process interruption, ENOSPC, EIO, permission denial, competing save and no-link fallback');
+  const rotated=path.join(dir,'rotated'),key=path.join(dir,'key');
+  fs.writeFileSync(key,'test key');
+  const newPassword='second test password';
+  resizeVault(original,rotated,password,null,undefined,undefined,{password:newPassword,keyfile:key});
+  assert.throws(()=>openVault(rotated,password,key));
+  assert.throws(()=>openVault(rotated,newPassword));
+  const copy=openVault(rotated,newPassword,key);
+  try{assert.equal(copy.verify(),8);assert.equal(copy.capacity,CHUNK)}finally{copy.close()}
+  assert.deepEqual(fs.readFileSync(original),before);
+  console.log('PASS: rekey, short-lived process interruption, ENOSPC, EIO, permission denial, competing save and no-link fallback');
 }finally{fs.rmSync(dir,{recursive:true,force:true})}
