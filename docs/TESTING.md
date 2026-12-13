@@ -25,3 +25,7 @@ Use CHROMIUM_PATH for an installed test browser. The tests block HTTP requests. 
 Record the commit and environment. Test app builds on clean systems with offline networking, provider errors and interrupted writes. Compare exported file hashes with known samples and verify earlier encrypted copies remain unchanged. See [USB checklist](USB_STORAGE.md). Outstanding coverage includes real hardware, fuzzing, power interruption, browser shutdown and long-running concurrency.
 
 The frozen AIRCRYPT1–4 fixtures use synthetic credentials and public test keys. The Python generator uses argon2-cffi 25.1.0 and cryptography 51.0.1. Run `python tests/reference.py` only to compare a regenerated fixture set. Investigate any diff before accepting changes. The Node reader reconstructs fixed padding and checks the complete independent SHA-256 digest before opening each file.
+
+## Android storage integration
+
+The android-storage workflow builds a disposable x86_64 Android Editor in its own checkout. A test-only script adds synthetic input to the shared offline UI. The API 34 emulator must publish two encrypted copies to Downloads through the actual Rust and Kotlin bridge. The host pulls the results, authenticates both with the native CLI engine and compares the original bytes, dynamic capacity and fixed size. The workflow never uploads this instrumented APK. It does not cover the system picker, ARM64 hardware, USB providers or memory limits. The standard app workflow builds uninstrumented ARM64 variants separately.
