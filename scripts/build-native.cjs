@@ -28,8 +28,9 @@ try{
   const license=[path.join(path.dirname(process.execPath),'LICENSE'),path.join(path.dirname(process.execPath),'..','LICENSE'),path.join(path.dirname(process.execPath),'..','share','doc','node','LICENSE')].find(p=>fs.existsSync(p));
   if(!license)throw Error('Node runtime license not found; use an official Node distribution');
   fs.copyFileSync(license,path.join(out,'NODE-LICENSE.txt'));
-  for(const file of ['README.md','SECURITY.md'])fs.copyFileSync(path.join(root,file),path.join(out,file));
-  const files=[name,'NODE-LICENSE.txt','README.md','SECURITY.md'];
+  for(const file of ['README.md','SECURITY.md','LICENSE','docs/RECOVERY.md'])fs.copyFileSync(path.join(root,file),path.join(out,path.basename(file)));
+  fs.writeFileSync(path.join(out,'BUILD.txt'),['AirCrypt 0.7 experimental preview',process.env.GITHUB_SHA||'local build',process.platform,process.arch,process.version].join('\n'));
+  const files=[name,'BUILD.txt','LICENSE','RECOVERY.md','NODE-LICENSE.txt','README.md','SECURITY.md'];
   fs.writeFileSync(path.join(out,'SHA256SUMS.txt'),files.map(f=>crypto.createHash('sha256').update(fs.readFileSync(path.join(out,f))).digest('hex')+'  '+f).join('\n')+'\n');
   console.log('Standalone package ready: '+out+' ('+process.platform+' '+process.arch+', Node '+process.version+')');
 }finally{fs.rmSync(work,{recursive:true,force:true})}

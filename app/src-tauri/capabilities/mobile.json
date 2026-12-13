@@ -1,0 +1,12 @@
+{
+  "identifier": "mobile-vault",
+  "description": "Read-only webview preview without filesystem or shell IPC privileges.",
+  "windows": [
+    "main"
+  ],
+  "platforms": [
+    "android",
+    "iOS"
+  ],
+  "permissions": []
+}

@@ -3,7 +3,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
 (async()=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'aircrypt-ui-'));let browser;
  try{
-  browser=await chromium.launch({headless:true});const context=await browser.newContext({acceptDownloads:true});
+  browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});const context=await browser.newContext({acceptDownloads:true});
   await context.route(/^https?:/,route=>route.abort());
   await context.addInitScript(()=>Object.defineProperty(window,'showSaveFilePicker',{value:undefined,configurable:true}));
   const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));let promptValue='';page.on('dialog',d=>d.accept(d.type()==='prompt'?promptValue:undefined));

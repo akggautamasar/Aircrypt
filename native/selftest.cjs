@@ -18,6 +18,12 @@ async function selfTest(){
     assert.deepEqual(v.range('sample.bin',CHUNK-3,9),data.subarray(CHUNK-3,CHUNK+6));
     const output=path.join(root,'output.bin');exportFile(v,'sample.bin',output);
     assert.deepEqual(fs.readFileSync(output),data);v.close();v=null;
+    if(typeof require('node:crypto').argon2Sync==='function'){
+      const strong=path.join(root,'strong.aircrypt');
+      resizeVault(first,strong,password,undefined,undefined,'argon2id');
+      v=openVault(strong,password);assert.equal(v.kdf,'argon2id');assert.equal(v.verify(),data.length);v.close();v=null;
+      console.log('PASS: embedded Argon2id migration');
+    }
     const bytes=fs.readFileSync(second);bytes[bytes.length-1]^=1;fs.writeFileSync(second,bytes);
     v=openVault(second,password);assert.throws(()=>v.verify());assert.throws(()=>v.range('sample.bin',0,1),/locked/i);
     console.log('PASS: standalone core creation, resize, wrong password, range, export and tamper rejection');
