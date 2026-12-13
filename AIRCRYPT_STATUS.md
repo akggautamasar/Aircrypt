@@ -17,3 +17,13 @@ The browser and native CLI read all four formats on capable runtimes. Desktop sa
 2. Validate real app IPC, WebViews, clean installs, primary devices, low memory and large files. Add fuzzing, browser termination, concurrency and platform tests. See [compatibility](docs/COMPATIBILITY.md).
 3. Complete independent review, Rust locking, full dependency inventory and scanning, rights confirmation for proposed MIT terms, signing and provenance. The website and packages require review before publication.
 4. Track acceptance in [issue 7](https://github.com/akggautamasar/Aircrypt/issues/7). Follow [testing](docs/TESTING.md) and [release gates](docs/RELEASE.md). No independent review or real-device sign-off has occurred.
+
+## Android Editor experiment after f4addc9
+
+Separate Android 10+ ARM64 debug variant with app ID com.aircrypt.editor. The original read-only variant remains available. Editor supports small encrypted new copies in Downloads/AirCrypt, with pre-save authentication and native readback hashing. Automated Chromium bridge simulation passed creation, picker return, failure retention, backup, resize, native interoperability, reopen and lock. See docs/ANDROID.md and the current Actions checks for build status. Release gates include Android IPC, storage exhaustion, interruption and real device verification. The editor now offers **Save to USB or folder** through Android’s system external-storage provider. Physical OTG testing remains open. Plaintext export is disabled.
+
+PR #8 tracks the editor separately from integration PR #6. The Android storage integration workflow builds an ephemeral x86_64 emulator test and checks output with the native reader. Consult the workflow conclusion independently of ARM64 APK packaging. Never distribute the instrumented build.
+
+### Folder-save milestone
+
+Base dcfe1d9 passed Android API 34 emulator Downloads verification. The folder-save revision adds temporary Storage Access Framework selection, new empty output checks, sync and digest verification. Chromium simulation passed cancellation, unsupported provider, failed write retention, retry, reopen and native readback. The emulator job now selects Documents and checks a pre-existing sentinel plus three authenticated files. See PR #8 for current run links. Physical USB removal, vendor providers and ARM64 phone testing remain outstanding.
