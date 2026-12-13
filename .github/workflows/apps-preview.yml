@@ -50,7 +50,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       - run: npm run tauri -- icon icon.svg
       - run: npm run tauri -- build --bundles ${{ matrix.bundles }}
       - run: node scripts/package-preview.cjs desktop ${{ matrix.target }}
@@ -89,7 +89,7 @@ jobs:
           test -d "$SDK_ROOT/ndk/27.2.12479018"
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "NDK_HOME=$SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       - run: npm run prepare
       - run: npm run tauri -- android init --ci
       - run: npm run tauri -- icon icon.svg

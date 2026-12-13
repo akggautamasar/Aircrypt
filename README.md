@@ -5,7 +5,7 @@ Made with ❤️ by Air.
 
 AirCrypt is an experimental offline-first encrypted USB archive and native disk-encryption project. It has two deliberately distinct storage modes.
 
-## Browser mode (preview 0.3)
+## Browser mode (preview 0.7)
 
 1. Download `index.html` from this repository and rename it `Open-AirCrypt.html` if desired.
 2. Open the trusted HTML copy in a modern browser. No network or installation is required if local-file Web Crypto is supported.
@@ -14,7 +14,7 @@ AirCrypt is an experimental offline-first encrypted USB archive and native disk-
 5. Keep the HTML and encrypted file on the USB. On another trusted computer, open the HTML, select the vault, enter its credentials and unlock.
 6. Save changes under a new name, reopen and verify the new vault before deleting/replacing an older copy. Keep an independent backup.
 
-Features implemented: password/keyfile credentials, encrypted names and folder structure, authenticated AES-256-GCM chunks, add/import/delete/rename, folder navigation, search, image/audio/video/text previews (PDF support depends on browser), plaintext export, encrypted copy backup, verification, credential rotation for new copies, inactivity lock. Desktop Chromium browsers with File System Access API can stream new output directly to user-chosen files. Other browsers use a bounded 256 MiB download fallback. Preview cap: 64 MiB. Choose dynamic size or a fixed capacity (1–64 GiB via custom MiB), including a 3 GiB preset. Fixed archives reserve their full selected file length with authenticated padding. Direct saves are reopened and verified, and then become the current working copy; downloads require manual verification. A best-effort availability check locks the vault if a directly saved handle becomes unreadable or changes; this is not universal USB unplug detection. Fixed-size updates require room for a second full copy. FAT32 has a 4 GiB minus one byte maximum file size.
+Features implemented: password/keyfile credentials, encrypted names and folder structure, authenticated AES-256-GCM chunks, add/import/delete/rename, folder navigation, search, image/audio/video/text previews (PDF support depends on browser), plaintext export, encrypted copy backup, verification, credential rotation for new copies, inactivity lock. Desktop Chromium browsers with File System Access API can stream new output directly to user-chosen files. Other browsers use a bounded 256 MiB download fallback. Preview cap: 64 MiB. Choose dynamic size or a fixed capacity (1 MiB to 64 GiB), including a 3 GiB preset. Fixed archives reserve their full selected file length with authenticated padding. Direct saves are reopened and verified, and then become the current working copy; downloads require manual verification. A best-effort availability check locks the vault if a directly saved handle becomes unreadable or changes; this is not universal USB unplug detection. Fixed-size updates require room for a second full copy. FAT32 has a 4 GiB minus one byte maximum file size.
 
 ### Resize an existing vault
 
@@ -58,7 +58,7 @@ The server binds only to IPv4 loopback, rejects nonmatching Host and browser cro
 
 ## Argon2id password protection (native v0.6 preview)
 
-Native executables with the newer runtime support opt-in memory-hard Argon2id (64 MiB, 3 passes, 4 lanes) using versioned AIRCRYPT3/4 formats. Source execution of this feature requires a Node runtime exposing crypto.argon2Sync (use Node 26). Browser creation and default native creation remain PBKDF2 for interoperability. Existing AIRCRYPT1/2 vaults are still readable.
+Native executables with the newer runtime support opt-in memory-hard Argon2id (64 MiB, 3 passes, 4 lanes) using versioned AIRCRYPT3/4 formats. Source execution of this feature requires a Node runtime exposing crypto.argon2Sync (use Node 26). Both browser and native defaults remain PBKDF2 for interoperability. Existing AIRCRYPT1/2 vaults are still readable.
 
 ```sh
 ./aircrypt create ./my-files strong.aircrypt --kdf argon2id
@@ -66,7 +66,7 @@ Native executables with the newer runtime support opt-in memory-hard Argon2id (6
 ./aircrypt verify strong-copy.aircrypt
 ```
 
-Migration preserves capacity, uses the same password and optional keyfile, verifies the original and new copy, and never overwrites an existing file. Resizing preserves the source KDF unless explicitly changed. Argon2id vaults are **not yet browser-readable**. If browser access is essential, keep the existing format or explicitly migrate to a separate PBKDF2 copy using `--kdf pbkdf2`; that reduces memory-hard protection. Keep independent backups. For Windows substitute `aircrypt.exe`. Use test data only until independently audited.
+Migration preserves capacity, uses the same password and optional keyfile, verifies the original and new copy, and never overwrites an existing file. Resizing preserves the source KDF unless explicitly changed. The offline browser uses an embedded hash-wasm 4.12.0 worker for Argon2id. WebAssembly, worker support and sufficient memory are required. Keep independent backups. For Windows substitute `aircrypt.exe`. Use test data only until independently audited.
 
 ## Native disk mode (VeraCrypt)
 
@@ -81,12 +81,12 @@ git clone --recurse-submodules https://github.com/akggautamasar/Aircrypt.git
 
 ## Security status
 
-This is a working-intent development preview, not audited production software. Use disposable test data only. The browser uses standard Web Crypto AES-GCM and PBKDF2-HMAC-SHA256 (600,000 iterations), not the VeraCrypt crypto engine. Native Argon2id is available as an experimental opt-in; browser Argon2id remains planned. Encryption prevents unauthorized reading, not deletion, formatting, rollback, malicious host software or modified unlocking pages. Plaintext exports, previews, OS caches and browser memory can leave traces. JavaScript cannot guarantee memory zeroization. Locking discards unsaved changes. Never trust the USB's HTML blindly on an unfamiliar system.
+This is a working-intent development preview, not audited production software. Use disposable test data only. The browser uses standard Web Crypto AES-GCM and PBKDF2-HMAC-SHA256 (600,000 iterations), not the VeraCrypt crypto engine. Argon2id is experimental in both editions. Encryption prevents unauthorized reading, not deletion, formatting, rollback, malicious host software or modified unlocking pages. Plaintext exports, previews, OS caches and browser memory can leave traces. JavaScript cannot guarantee memory zeroization. Locking discards unsaved changes. Never trust the USB's HTML blindly on an unfamiliar system.
 
 ## Development
 
 `node tests/crypto-test.cjs` runs core tests with Node 22+; the browser also includes a self-test. GitHub Actions is configured to run the Node tests, including `node tests/dav-test.cjs` for the local WebDAV protocol adapter. A real local-file Chromium integration test is included; automated simulated file-change/removal tests are included, but actual removable-media tests and independent cryptographic review remain outstanding.
 
-Roadmap: verified release packaging, automated browser tests, direct USB update workflow with recovery, USB disconnect detection where feasible, offline browser Argon2id support, native .aircrypt filesystem driver, existing VeraCrypt volume import/export, trusted code signing and notarization, additional executable architectures, Android support and independent security review.
+Roadmap: verified release packaging, automated browser tests, direct USB update workflow with recovery, USB disconnect detection where feasible, native .aircrypt filesystem driver, existing VeraCrypt volume import/export, trusted code signing and notarization, additional executable architectures, Android support and independent security review.
 
 See [format specification](docs/format.md), [security policy](SECURITY.md) and [VeraCrypt](https://github.com/veracrypt/VeraCrypt).

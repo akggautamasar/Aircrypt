@@ -9,9 +9,9 @@ function replace(from,to){
   html=html.replace(from,()=>to);
 }
 replace('connect-src \'none\'','connect-src ipc: http://ipc.localhost https://ipc.localhost');
-replace('OFFLINE • PREVIEW 0.3',mobile?'ANDROID • READ-ONLY PREVIEW':'DESKTOP • APP PREVIEW');
+replace('OFFLINE • PREVIEW 0.7',mobile?'ANDROID • READ-ONLY PREVIEW':'DESKTOP • APP PREVIEW');
 replace('<section id="gate">','<section id="gate"><p class="muted" role="note">'+(mobile?'Android preview: unlock and inspect test vaults only. Saving, exporting and editing are disabled until safe Android document-provider support is verified.':'Desktop preview: native Save As creates a new file only; reopen and verify it manually. No filesystem mounting.')+'</p>');
-replace('</style>','\n@media(max-width:600px){main{padding:12px}section{padding:14px}header{flex-wrap:wrap}input[type=file]{max-width:100%}.actions button{flex:1 1 140px}li span{flex-basis:100%}button{min-height:44px}}\n'+(mobile?'#create,#add,#adddir,#mkdir,#save,#backup,#change,#resize,#capacity,#customCapacity,#confirmPassword,#pickSource{display:none!important}':'')+'\n</style>');
+replace('</style>','\n@media(max-width:600px){main{padding:12px}section{padding:14px}header{flex-wrap:wrap}input[type=file]{max-width:100%}.actions button{flex:1 1 140px}li span{flex-basis:100%}button{min-height:44px}}\n'+(mobile?'#newKdf,#create,#add,#adddir,#mkdir,#save,#backup,#change,#resize,#capacity,#customCapacity,#confirmPassword,#pickSource{display:none!important}':'')+'\n</style>');
 const signature='async function output(name,producer,estimate,protectSource=false){';
 const start=html.indexOf(signature),end=html.indexOf('\nasync function save(',start);
 if(start<0||end<0)throw Error('Cannot locate upstream output implementation');

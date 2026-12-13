@@ -51,13 +51,64 @@ function openVault(file,password,keyfile){
         try{const a=Math.max(offset,pos),b=Math.min(end,pos+size);plain.copy(result,a-offset,a-pos,b-pos)}finally{plain.fill(0)}
       }return result}catch(e){result.fill(0);try{close()}catch{};throw e}
     }
-    return {entries,range,capacity,kdf,assertAvailable,verify(){assertAvailable();let count=0;for(const e of entries)if(!e.dir)for(let p=0;p<e.size;p+=CHUNK){const b=range(e.path,p,CHUNK);count+=b.length;b.fill(0)}let pos=29+m+total,seq=1+entries.reduce((n,e)=>n+e.count,0);try{for(let size of paddingRecords(padding)){const b=unseal(key,seq++,h,readExact(fd,size,pos));b.fill(0);pos+=size}assertAvailable();return count}catch(e){try{close()}catch{};throw e}},close};
+    return {entries,range,capacity,kdf,matchesHeader:expected=>h.equals(expected),assertAvailable,verify(){assertAvailable();let count=0;for(const e of entries)if(!e.dir)for(let p=0;p<e.size;p+=CHUNK){const b=range(e.path,p,CHUNK);count+=b.length;b.fill(0)}let pos=29+m+total,seq=1+entries.reduce((n,e)=>n+e.count,0);try{for(let size of paddingRecords(padding)){const b=unseal(key,seq++,h,readExact(fd,size,pos));b.fill(0);pos+=size}assertAvailable();return count}catch(e){try{close()}catch{};throw e}},close};
   }catch(e){if(key)key.fill(0);try{fs.closeSync(fd)}catch{};throw e}
 }
-function exclusiveOutput(target,producer){let fd=fs.openSync(target,'wx',0o600);try{producer(fd);fs.fsyncSync(fd);fs.closeSync(fd);fd=null}catch(e){if(fd!==null)try{fs.closeSync(fd)}catch{};try{fs.unlinkSync(target)}catch{};throw e}}
+function sameFile(st,file){
+  try{const current=fs.lstatSync(file);return current.isFile()&&current.dev===st.dev&&current.ino===st.ino}
+  catch{return false}
+}
+function exclusiveOutput(target,producer){
+  let fd=fs.openSync(target,'wx',0o600),identity;
+  try{
+    identity=fs.fstatSync(fd);
+    producer(fd);
+    fs.fsyncSync(fd);
+    check(sameFile(identity,target),'Output path changed');
+    return identity;
+  }catch(e){
+    if(identity&&sameFile(identity,target))try{fs.unlinkSync(target)}catch{}
+    throw e;
+  }finally{fs.closeSync(fd)}
+}
+// Authenticate the staged bytes and bind the result to this specific rewrite.
+function publishVault(target,header,password,keyfile,producer,checkSource=()=>{}){
+  const dir=path.dirname(path.resolve(target));
+  const stage=path.join(dir,'.aircrypt-'+crypto.randomUUID()+'.partial');
+  function verify(file){
+    const copy=openVault(file,password,keyfile);
+    try{check(copy.matchesHeader(header),'Unexpected output vault');copy.verify()}finally{copy.close()}
+  }
+  const identity=exclusiveOutput(stage,producer);
+  try{
+    verify(stage);
+    checkSource();
+    check(sameFile(identity,stage),'Staging path changed');
+    try{fs.linkSync(stage,target)}
+    catch(e){
+      // FAT/exFAT may lack hard links. Never use a replacing rename.
+      if(!['EPERM','EACCES','ENOTSUP','EOPNOTSUPP','ENOSYS','EINVAL','UNKNOWN'].includes(e.code))throw e;
+      const created=exclusiveOutput(target,fd=>{
+        const src=fs.openSync(stage,'r');
+        try{
+          const size=fs.fstatSync(src).size;
+          for(let pos=0;pos<size;pos+=CHUNK)writeAll(fd,readExact(src,Math.min(CHUNK,size-pos),pos));
+        }finally{fs.closeSync(src)}
+      });
+      try{verify(target);checkSource()}catch(error){
+        if(sameFile(created,target))try{fs.unlinkSync(target)}catch{}
+        throw error
+      }
+    }
+    if(process.platform!=='win32'){
+      const fd=fs.openSync(dir,'r');
+      try{fs.fsyncSync(fd)}catch(e){if(!['EINVAL','ENOTSUP'].includes(e.code))throw e}finally{fs.closeSync(fd)}
+    }
+  }finally{if(sameFile(identity,stage))fs.unlinkSync(stage)}
+}
 function collect(root){const entries=[];function visit(abs,rel){
   const s=fs.lstatSync(abs);check(!s.isSymbolicLink()&&(s.isDirectory()||s.isFile()),'Symlinks and special files are not supported: '+rel);
-  if(rel){check(validPath(rel),'Invalid archive path: '+rel);entries.push({path:rel,dir:s.isDirectory(),size:s.isDirectory()?0:s.size,abs})}
+  if(rel){check(entries.length<100000,"Too many entries");check(validPath(rel),'Invalid archive path: '+rel);entries.push({path:rel,dir:s.isDirectory(),size:s.isDirectory()?0:s.size,abs,stat:s})}
   if(s.isDirectory())for(const name of fs.readdirSync(abs).sort())visit(path.join(abs,name),rel?rel+'/'+name:name)
 }const s=fs.lstatSync(root);check(s.isDirectory()&&!s.isSymbolicLink(),'Source must be a real directory');visit(root,'');return entries}
 function createVault(root,target,password,keyfile,capacity=0,kdf='pbkdf2'){
@@ -66,11 +117,11 @@ function createVault(root,target,password,keyfile,capacity=0,kdf='pbkdf2'){
   check(relative.startsWith('..'+path.sep)||relative==='..'||path.isAbsolute(relative),'Output must be outside source directory');
   const entries=collect(root),meta=entries.map(({path,dir,size})=>({path,dir,size}));const {total}=layout(meta);check(Number.isSafeInteger(capacity)&&capacity>=0&&capacity<=MAX_CAP&&(capacity===0||capacity>=CHUNK),'Invalid fixed capacity');const raw=Buffer.from(JSON.stringify(capacity?{capacity,entries:meta}:meta));check(raw.length<=MAX_META,'Manifest too large');const padding=capacity?capacity-29-16-raw.length-total:0;check(!capacity||padding===0||padding>=16,'Files do not fit in the fixed-size vault');
   const h=Buffer.concat([magicFor(capacity,kdf),crypto.randomBytes(16),u32(raw.length+16)]);let key;try{key=keyFor(password,keyfile,h.subarray(9,25),kdf);
-    exclusiveOutput(out,fd=>{writeAll(fd,h);writeAll(fd,seal(key,0,h,raw));let seq=1;
+    publishVault(out,h,password,keyfile,fd=>{writeAll(fd,h);writeAll(fd,seal(key,0,h,raw));let seq=1;
       for(const e of entries){if(e.dir)continue;const src=fs.openSync(e.abs,fs.constants.O_RDONLY|(fs.constants.O_NOFOLLOW||0));try{
-        const before=fs.fstatSync(src);check(before.isFile()&&before.size===e.size,'Source changed; retry');
+        const before=fs.fstatSync(src);check(before.isFile()&&before.size===e.size&&before.dev===e.stat.dev&&before.ino===e.stat.ino&&before.ctimeMs===e.stat.ctimeMs&&before.mtimeMs===e.stat.mtimeMs,'Source changed; retry');
         for(let pos=0;pos<e.size;pos+=CHUNK){const b=readExact(src,Math.min(CHUNK,e.size-pos),pos);try{writeAll(fd,seal(key,seq++,h,b))}finally{b.fill(0)}}
-        const after=fs.fstatSync(src);check(before.size===after.size&&before.mtimeMs===after.mtimeMs,'Source changed during encryption; retry')
+        const after=fs.fstatSync(src);check(before.size===after.size&&before.mtimeMs===after.mtimeMs&&before.ctimeMs===after.ctimeMs&&sameFile(before,e.abs),'Source changed during encryption; retry')
       }finally{fs.closeSync(src)}}for(let size of paddingRecords(padding))writeAll(fd,seal(key,seq++,h,Buffer.alloc(size-16)))})
   }finally{if(key)key.fill(0);raw.fill(0)}
 }
@@ -93,17 +144,15 @@ function resizeVault(source,target,password,keyfile,capacity,kdf){
       v.verify();
       const h=Buffer.concat([magicFor(capacity,kdf),crypto.randomBytes(16),u32(raw.length+16)]);
       key=keyFor(password,keyfile,h.subarray(9,25),kdf);
-      exclusiveOutput(target,fd=>{
+      publishVault(target,h,password,keyfile,fd=>{
         writeAll(fd,h);writeAll(fd,seal(key,0,h,raw));let seq=1;
         for(const e of meta)if(!e.dir)for(let p=0;p<e.size;p+=CHUNK){
           const b=v.range(e.path,p,CHUNK);
           try{writeAll(fd,seal(key,seq++,h,b))}finally{b.fill(0)}
         }
         for(const size of paddingRecords(padding))writeAll(fd,seal(key,seq++,h,Buffer.alloc(size-16)));
-      });
+      },v.assertAvailable);
     }finally{raw.fill(0);if(key)key.fill(0)}
   }finally{v.close()}
-  const copy=openVault(target,password,keyfile);
-  try{check(copy.capacity===capacity&&copy.kdf===kdf,'Output format mismatch');copy.verify()}finally{copy.close()}
 }
 module.exports={openVault,createVault,exportFile,resizeVault,CHUNK};

@@ -9,7 +9,7 @@ const prepare=target=>execFileSync(process.execPath,[path.join(app,'scripts/prep
 (async()=>{
  let browser;const temp=fs.mkdtempSync(path.join(os.tmpdir(),'aircrypt-app-ui-'));
  try{
-  browser=await chromium.launch({headless:true});
+  browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
   const ctx=await browser.newContext();
   await ctx.route(/^https?:/,r=>r.abort());
   await ctx.addInitScript(()=>{
