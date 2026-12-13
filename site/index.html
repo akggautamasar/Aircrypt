@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>AirCrypt • Offline portable vaults</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1220px;padding:0 5vw 50px;background:#0c1420;color:#f1f6fa;font:17px/1.6 system-ui,sans-serif}nav,footer{display:flex;align-items:center;gap:22px;flex-wrap:wrap;padding:27px 0}nav strong{margin-right:auto;font-size:23px}a{color:#72ead1;text-underline-offset:5px}a:hover{color:white}header{display:grid;grid-template-columns:1fr 1fr;gap:35px;align-items:center;padding:7vh 0}h1{font-size:clamp(42px,5.6vw,80px);line-height:1.04;letter-spacing:-.055em;margin:.3em 0}p,li{color:#bdccdc}small{color:#78e6cd;font-weight:bold;letter-spacing:.1em}img{width:100%;border:1px solid #435368;border-radius:14px;box-shadow:0 22px 80px #0005}section{padding:30px 0;border-top:1px solid #334558}h2{font-size:29px;margin:0 0 14px}.action{display:inline-block;background:#72ead1;color:#09251e;padding:12px 18px;border-radius:9px;text-decoration:none;font-weight:700}.action:hover{background:white;color:#09251e}summary{cursor:pointer;padding:10px 0;font-weight:600}footer{font-size:15px}article{display:grid;grid-template-columns:1fr 1fr;gap:38px}@media(max-width:790px){article,header{display:block}img{margin-top:32px}nav{gap:14px}nav strong{width:100%}header{padding:28px 0}}
+</style></head>
+<body>
+<nav><strong>AirCrypt</strong><a href="#get">Downloads</a><a href="#safety">Security</a><a href="https://github.com/akggautamasar/Aircrypt">GitHub</a></nav>
+<header><div><small>0.7 PREVIEW · TEST FILES ONLY</small><h1>Plug in. Unlock.<br>Access. Anywhere.</h1>
+<p>Carry an encrypted vault alongside ordinary files on your USB drive. Open a trusted copy of AirCrypt offline to browse, search and save a new encrypted copy.</p>
+<a class="action" href="#get">Get the preview ↓</a></div>
+<img src="explorer.png" alt="AirCrypt vault explorer showing three sample text files and the save and verification controls"></header>
+<section id="get"><h2>Choose your edition</h2>
+<article><div><h3>Portable browser</h3><p>Download the portable ZIP and check its SHA-256 manifest. Open Open-AirCrypt.html locally in a trusted browser. No account or server required.</p><a href="https://github.com/akggautamasar/Aircrypt/actions/runs/49070652083/artifacts/16656974807">Portable ZIP from GitHub</a></div>
+<div><h3>Desktop and Android</h3><p>Windows x64, Linux x64 and Apple Silicon preview builds. Android ARM64 is a read-only debug build. GitHub may require sign-in, and temporary artifacts expire.</p><a href="https://github.com/akggautamasar/Aircrypt/actions/runs/49070652154">App builds</a> · <a href="https://github.com/akggautamasar/Aircrypt/actions/runs/49070652083">Command-line tools</a></div></article></section>
+<section><h2>Your first vault</h2><ol><li>Choose a unique passphrase. Back up any optional keyfile separately.</li><li>Create a dynamic vault, add disposable files and save under a new name.</li><li>Lock, reopen and verify the new file. Keep an independent copy before ejecting.</li></ol></section>
+<section id="safety"><h2>What the vault protects</h2><p>AES-256-GCM protects file records and names. Choose PBKDF2 or opt into Argon2id where supported. Verification checks data integrity. It cannot detect substitution of an older valid vault or protect you on a compromised computer. This preview has no independent audit.</p>
+<a href="https://github.com/akggautamasar/Aircrypt/blob/aircrypt-integration/docs/THREAT_MODEL.md">Threat model</a> · <a href="https://github.com/akggautamasar/Aircrypt/blob/aircrypt-integration/docs/CRYPTOGRAPHY.md">Cryptography</a> · <a href="https://github.com/akggautamasar/Aircrypt/blob/aircrypt-integration/SECURITY.md">Report a concern privately</a></section>
+<section><h2>Common questions</h2>
+<details><summary>Does this mount a drive?</summary><p>The browser manages files inside the page. The CLI offers read-only local WebDAV. Native drive mounting and VeraCrypt containers are unsupported.</p></details>
+<details><summary>What happens if I forget the password?</summary><p>There is no reset. An independent copy with known credentials may be usable. Keep the original if a save fails.</p></details>
+<details><summary>Which browser should I use?</summary><p>Desktop Chromium has automated offline coverage. Browsers without direct saving have a 256 MiB download limit. Check the compatibility guide before moving files.</p></details></section>
+<footer>Made with ❤️ by Air <a href="https://github.com/akggautamasar/Aircrypt/blob/aircrypt-integration/docs/USER_GUIDE.md">Guide</a><a href="https://github.com/akggautamasar/Aircrypt/blob/aircrypt-integration/docs/COMPATIBILITY.md">Platforms</a><a href="https://github.com/akggautamasar/Aircrypt/blob/aircrypt-integration/docs/RECOVERY.md">Recovery</a><a href="https://github.com/akggautamasar/Aircrypt/blob/aircrypt-integration/CHANGELOG.md">Changelog</a><a href="https://github.com/akggautamasar/Aircrypt/blob/aircrypt-integration/ROADMAP.md">Roadmap</a></footer>
+</body></html>

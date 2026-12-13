@@ -104,3 +104,7 @@ aircrypt rekey original.aircrypt rotated.aircrypt
 ```
 
 Use a trusted private directory. Native saving may require room for two new copies on removable media. Full verification costs an additional read. Direct browser saves reject nonempty files, but browser APIs cannot guarantee exclusion against external writers. Avoid concurrent edits.
+
+[Project website source](site/index.html) · [User guide](docs/USER_GUIDE.md) · [Build](docs/BUILD.md) · [Testing](docs/TESTING.md) · [Release gates](docs/RELEASE.md) · [Changes](CHANGELOG.md) · [Roadmap](ROADMAP.md)
+
+The proposed MIT license applies to original AirCrypt code. Embedded hash-wasm retains its own notice. The separately licensed VeraCrypt submodule is excluded.

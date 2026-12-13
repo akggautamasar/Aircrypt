@@ -1,0 +1,7 @@
+# Release gates
+
+Use [issue 7](https://github.com/akggautamasar/Aircrypt/issues/7) and AIRCRYPT_STATUS.md. Build from a reviewed immutable commit with locked dependencies and required CI. Check runtime and dependency licenses. The MIT proposal covers original AirCrypt code only. Confirm contributor rights and complete notices for each packaged runtime. VeraCrypt at f38c80905e0adb484fb32cb9d188c07bbc10c2ad carries Apache 2.0 and TrueCrypt 3.0 terms and separate trademark constraints. It is excluded from AirCrypt binaries.
+
+Generate and review dependency inventories including Rust, WebView, Node and embedded WebAssembly. Resolve vulnerability findings before signing. Use a protected release environment with restricted tokens and manual approval. Sign Windows binaries and installers with an Authenticode certificate and timestamp, then verify with signtool. Sign nested macOS components with Developer ID, notarize via notarytool, staple and validate the DMG. Follow [Android signing](ANDROID.md). Publish signed checksums and provenance for Linux and portable downloads. Verify final hashes after signing and extraction.
+
+Test clean installation, upgrades, offline behavior, recovery and uninstallation on every advertised platform. Require independent review. If any gate fails, keep artifacts experimental. No production identity, notarization, independent audit, attestations or signed release is claimed here.
