@@ -10,8 +10,16 @@ if [[ ! -w /dev/kvm ]]; then
   sudo apt-get install -y acl
   sudo setfacl -m "u:$(id -un):rw" /dev/kvm
 fi
-echo no | avdmanager create avd --force -n ac_fixture -k "$image" --device pixel_5
-emulator -avd ac_fixture -port 5554 -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -cores 2 -memory 3072 > /tmp/aircrypt-boot.log 2>&1 &
+export ANDROID_USER_HOME="$HOME/.android"
+export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+mkdir -p "$ANDROID_AVD_HOME"
+avdmanager create avd --force -n ac_fixture -k "$image" --device pixel_5 -p "$ANDROID_AVD_HOME/ac_fixture.avd" <<<no
+# Some command-line tools write the descriptor under a different SDK home.
+# Point both tools at this job's explicit, fresh data directory.
+test -f "$ANDROID_AVD_HOME/ac_fixture.avd/config.ini"
+printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-34\n' "$ANDROID_AVD_HOME/ac_fixture.avd" > "$ANDROID_AVD_HOME/ac_fixture.ini"
+emulator -list-avds | grep -Fx ac_fixture
+emulator -avd ac_fixture -port 5554 -no-snapshot -no-window -no-audio -no-boot-anim -gpu swiftshader -cores 2 -memory 3072 > /tmp/aircrypt-boot.log 2>&1 &
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true' EXIT
 ready=0
@@ -29,8 +37,7 @@ adb shell am start -W -n com.aircrypt.editor/.MainActivity
 for i in {1..60}; do
   count="$(adb shell 'ls -1 /sdcard/Download/AirCrypt/ 2>/dev/null' | grep -c '^AirCrypt-' || true)"
   if [[ "$count" == 2 ]]; then
-    mkdir /tmp/ac-result
-    adb pull /sdcard/Download/AirCrypt/. /tmp/ac-result/
+    adb pull /sdcard/Download/AirCrypt /tmp/ac-result
     node ../tests/android-smoke.cjs verify /tmp/ac-result
     exit 0
   fi
