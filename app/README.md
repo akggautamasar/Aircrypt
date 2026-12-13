@@ -40,3 +40,11 @@ Desktop Save As deliberately retains the current working session's dirty state u
 
 ## Preview downloads and portable Windows GUI
 New app workflow artifacts contain installers, README, SECURITY, BUILD.txt (source commit and target), and SHA256SUMS.txt. Windows additionally includes aircrypt-app.exe as an installer-free preview. It still requires the Microsoft WebView2 runtime and compatible Windows policies; it is not a dependency-free executable or verified USB-portable build. Test from a removable drive and on a clean Windows machine before relying on it. Extract the ZIP first. Compare the installer or APK hash with the manifest obtained from a trusted workflow; hashes detect corruption, not publisher authenticity. On Windows use `Get-FileHash .\aircrypt-app.exe -Algorithm SHA256` (PowerShell); Linux use `sha256sum -c SHA256SUMS.txt`; macOS use `shasum -a 256 -c SHA256SUMS.txt`. Android debug APKs are not production-signed and device installation is unverified.
+
+## Android Editor • separate debug APK
+
+This variant uses package com.aircrypt.editor, alongside the original read-only APK. Android 10+ ARM64 only. Use disposable data. Choose a small dynamic or fixed vault. Imports use the system picker and must finish within 60 seconds. Folder selection depends on WebView support. The limit is 8 MiB including encryption overhead. Leave memory for multiple encrypted copies during transfer.
+
+**Save encrypted copy** and **Backup encrypted copy** each publish a new file in Downloads/AirCrypt. The UI authenticates the complete encrypted output. The Android writer checks the transfer digest, synchronizes a pending MediaStore item, reopens it, compares every byte by SHA-256 and requests publication. Backup keeps unsaved edits marked. The app continues from an in-memory copy after Save. Lock, reopen from Downloads and verify before moving it. Use the system file manager to copy to USB, then verify the destination separately. No direct OTG writes, source replacement or plaintext export. Older copies retain old credentials.
+
+Interrupted saves can leave pending items. Check Downloads before retrying after an uncertain result. Backgrounding normally locks, with a bounded exception during import and deferred locking during active operations. Keep a verified independent copy. Device testing is outstanding.

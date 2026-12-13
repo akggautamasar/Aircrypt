@@ -23,6 +23,8 @@ jobs:
         working-directory: app
       - run: node tests/ui.cjs
         working-directory: app
+      - run: node tests/editor.cjs
+        working-directory: app
   desktop:
     needs: frontend
     strategy:
@@ -60,13 +62,21 @@ jobs:
           path: app/preview-package/
           if-no-files-found: error
   android:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: android
+            label: readonly
+          - variant: android-editor
+            label: editor
     needs: frontend
     runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: app
     env:
-      AIRCRYPT_APP_TARGET: android
+      AIRCRYPT_APP_TARGET: ${{ matrix.variant }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -90,13 +100,18 @@ jobs:
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "NDK_HOME=$SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
       - run: npm ci --no-audit --no-fund
+      - if: matrix.variant == 'android-editor'
+        run: node scripts/editor-build.cjs configure
       - run: npm run prepare
       - run: npm run tauri -- android init --ci
+      - if: matrix.variant == 'android-editor'
+        run: node scripts/editor-build.cjs install
       - run: npm run tauri -- icon icon.svg
       - run: npm run tauri -- android build --debug --apk --target aarch64
       - run: node scripts/package-preview.cjs android android-arm64
+      - run: node scripts/check-apk.cjs
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          name: AirCrypt-Android-arm64-readonly-debug
+          name: AirCrypt-Android-arm64-${{ matrix.label }}-debug
           path: app/preview-package/
           if-no-files-found: error

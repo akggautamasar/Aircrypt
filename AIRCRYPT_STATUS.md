@@ -17,3 +17,7 @@ The browser and native CLI read all four formats on capable runtimes. Desktop sa
 2. Validate real app IPC, WebViews, clean installs, primary devices, low memory and large files. Add fuzzing, browser termination, concurrency and platform tests. See [compatibility](docs/COMPATIBILITY.md).
 3. Complete independent review, Rust locking, full dependency inventory and scanning, rights confirmation for proposed MIT terms, signing and provenance. The website and packages require review before publication.
 4. Track acceptance in [issue 7](https://github.com/akggautamasar/Aircrypt/issues/7). Follow [testing](docs/TESTING.md) and [release gates](docs/RELEASE.md). No independent review or real-device sign-off has occurred.
+
+## Android Editor experiment after f4addc9
+
+Separate Android 10+ ARM64 debug variant with app ID com.aircrypt.editor. The original read-only variant remains available. Editor supports small encrypted new copies in Downloads/AirCrypt, with pre-save authentication and native readback hashing. Automated Chromium bridge simulation passed creation, picker return, failure retention, backup, resize, native interoperability, reopen and lock. See docs/ANDROID.md and the current Actions checks for build status. Release gates include Android IPC, storage exhaustion, interruption and real device verification. Direct USB writes and plaintext export stay disabled.
