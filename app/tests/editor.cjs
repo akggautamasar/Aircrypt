@@ -22,6 +22,10 @@ const app=path.resolve(__dirname,'..');
   });
   await p.addInitScript(()=>{
     window.__TAURI__={core:{invoke:async(...args)=>{
+      if(args[1].folder){
+        window.hide(true);window.hide(false);
+        if(window.result)return window.result;
+      }
       if(window.fail)throw Error('storage unavailable');
       return window.receive(...args);
     }}};
@@ -49,7 +53,17 @@ const app=path.resolve(__dirname,'..');
   p.once('dialog',d=>d.accept('2'));await p.click('#resize');await status('Capacity updated');
   await p.click('#backup');await status('AirCrypt-1.aircrypt');
   assert.match(await p.textContent('#summary'),/Unsaved/);
-  await p.click('#save');await status('AirCrypt-2.aircrypt');
+  for(const [result,message] of [['cancelled','Folder selection cancelled'],['unsupported','Cloud and third-party']]){
+    await p.evaluate(value=>window.result=value,result);
+    await p.click('#folderSave');await status(message);
+    assert.match(await p.textContent('#summary'),/Unsaved/);assert.equal(saved.length,2);
+  }
+  await p.evaluate(()=>{window.result=null;window.fail=true});
+  await p.click('#folderSave');await status('partial copy');
+  assert.match(await p.textContent('#summary'),/Unsaved/);assert.equal(saved.length,2);
+  await p.evaluate(()=>window.fail=false);
+  await p.click('#folderSave');await status('selected folder • AirCrypt-2.aircrypt');
+  assert.doesNotMatch(await p.textContent('#summary'),/Unsaved/);
   assert.deepEqual(fs.readFileSync(saved[0]),original);
   for(const [i,file] of saved.entries()){
    const v=openVault(file,pass);
@@ -60,6 +74,6 @@ const app=path.resolve(__dirname,'..');
   await p.evaluate(()=>{window.hide(true);window.hide(false)});
   await p.locator('#gate').waitFor();assert.equal(await p.textContent('#list'),'');
   assert.deepEqual(errors,[]);
-  console.log('PASS: editor picker return, multi-chunk creation, failed write retention, backup, resize, native readback, reopen and background lock (mocked Android bridge)');
+  console.log('PASS: editor picker return, multi-chunk creation, failed write retention, backup, resize, folder cancellation, provider refusal, disconnected write, native readback, reopen and background lock (mocked Android bridge)');
  }finally{await browser.close();fs.rmSync(dir,{recursive:true,force:true})}
 })().catch(e=>{console.error(e);process.exitCode=1});

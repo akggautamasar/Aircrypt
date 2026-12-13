@@ -1,6 +1,6 @@
 'use strict';
 // These functions are embedded in the generated editor only.
-async function editorSave(backup=false){
+async function editorSave(backup=false,folder=false){
   const limit=8*CHUNK,plan=fit(entries);
   check(plan.total<=limit,'Android preview saves up to 8 MiB including encryption overhead. Use a smaller dynamic vault.');
   check(window.__TAURI__?.core?.invoke,'Android writer unavailable');
@@ -26,20 +26,30 @@ async function editorSave(backup=false){
   };
   const digest=encode(new Uint8Array(await crypto.subtle.digest('SHA-256',bytesOut)));
   check(!document.hidden&&!appLockPending&&!cancelled,'Save stopped before publication.');
-  status('Writing a new copy and checking saved bytes…');
+  status(folder?'Choose a local or USB subfolder within 60 seconds. Keep the drive connected until verified.':'Writing a new copy and checking saved bytes…');
   let name;
   try{
-    name=await window.__TAURI__.core.invoke('publish_copy',{encoded:encode(bytesOut),digest});
+    if(folder)folderUntil=Date.now()+60000;
+    name=await window.__TAURI__.core.invoke('publish_copy',{encoded:encode(bytesOut),digest,folder});
+    if(folder&&name==='cancelled'){status('Folder selection cancelled or timed out. No new copy requested.');return}
+    if(folder&&name==='unsupported'){status('Choose a folder on local storage or a mounted USB drive. Cloud and third-party providers are disabled.');return}
     check(typeof name==='string'&&name.startsWith('AirCrypt-')&&!name.includes('/'));
   }catch{
-    throw Error('Save unconfirmed. Keep the original. Check space and Downloads/AirCrypt before retrying.');
-  }finally{bytesOut.fill(0)}
+    throw Error(folder?'Save unconfirmed. Keep your original. Check the selected folder for a partial copy and retry with the drive connected.':'Save unconfirmed. Keep the original. Check space and Downloads/AirCrypt before retrying.');
+  }finally{
+    if(folder){
+      if(Date.now()>=folderUntil)appLockPending=true;
+      folderUntil=0;
+    }
+    bytesOut.fill(0);
+  }
   if(!backup){
     sessionId++;old=verified;entries=verified.meta;sourceHandle=null;dirty=false;render();
   }
-  status('Verified new copy in Downloads/AirCrypt/'+name+'. Reopen it before removing older copies.');
+  status((folder?'Verified new copy in the selected folder • ':'Verified new copy in Downloads/AirCrypt/')+name+'. Reopen it before removing older copies.');
 }
 function installEditorLifecycle(){
+  $('folderSave').onclick=()=>run(()=>save(false,true));
   let until=0,timer,received=false;
   const reset=()=>{until=0;received=false;clearTimeout(timer)};
   const expire=()=>{
@@ -67,8 +77,9 @@ function installEditorLifecycle(){
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){
       document.body.style.visibility='hidden';
-      if(!until||Date.now()>=until)expire();
+      if(Date.now()>=folderUntil&&(!until||Date.now()>=until))expire();
     }else{
+      if(folderUntil&&Date.now()>=folderUntil)expire();
       if(until&&Date.now()>=until)expire();else if(received)reset();
       if(!appLockPending)document.body.style.visibility='';
     }

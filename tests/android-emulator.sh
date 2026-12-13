@@ -32,12 +32,19 @@ test "$ready" = 1
 adb shell input keyevent 82
 apk=$(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' -print -quit)
 adb install -t "$apk"
+adb shell mkdir -p /sdcard/Documents
+adb shell 'echo preserved > /sdcard/Documents/previous.aircrypt'
 adb logcat -c
 adb shell am start -W -n com.aircrypt.editor/.MainActivity
+python3 ../tests/android-picker.py
 for i in {1..60}; do
   count="$(adb shell 'ls -1 /sdcard/Download/AirCrypt/ 2>/dev/null' | grep -c '^AirCrypt-' || true)"
-  if [[ "$count" == 2 ]]; then
+  if [[ "$count" == 2 ]] && adb logcat -d | grep AC_EMULATOR_COMPLETE >/dev/null; then
+    test "$(adb shell cat /sdcard/Documents/previous.aircrypt | tr -d '\r')" = preserved
+    folder_file="$(adb shell 'ls -1 /sdcard/Documents/AirCrypt-*' | tr -d '\r')"
+    test -n "$folder_file"
     adb pull /sdcard/Download/AirCrypt /tmp/ac-result
+    adb pull "$folder_file" /tmp/ac-result/
     node ../tests/android-smoke.cjs verify /tmp/ac-result
     exit 0
   fi

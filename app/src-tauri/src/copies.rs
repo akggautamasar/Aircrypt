@@ -9,12 +9,14 @@ async fn publish_copy(
     state: tauri::State<'_, Writer>,
     encoded: String,
     digest: String,
+    folder: bool,
 ) -> Result<String, String> {
     if window.label() != "main" || !(60..=11_184_812).contains(&encoded.len()) || digest.len() != 44 {
         return Err("Invalid copy request".into());
     }
     let payload = BTreeMap::from([("encoded", encoded), ("digest", digest)]);
-    state.0.run_mobile_plugin_async("publish", payload)
+    let command = if folder { "chooseFolder" } else { "publish" };
+    state.0.run_mobile_plugin_async(command, payload)
         .await.map_err(|_| "Encrypted copy could not be confirmed".to_owned())
 }
 
